@@ -30,7 +30,7 @@
 | slug | varchar(60) unique | subdomain |
 | status | varchar(20) | `provisioning, trial, active, readonly, suspended, terminated` |
 | db_host, db_name, db_user 🔒, db_password 🔒 | | tenant DB সংযোগ |
-| data_key_wrapped | blob | **envelope encryption:** tenant-এর নিজস্ব data key, master key (KMS/আলাদা সার্ভার) দিয়ে মোড়ানো। tenant DB-র 🔒 ক্ষেত্র এই key-তে এনক্রিপ্টেড; এক key ফাঁস মানে সব tenant নয় |
+| active_data_key_version | int | **envelope encryption:** tenant-এর বর্তমান data key-র সংস্করণ (`tenant_data_keys`)। tenant DB-র 🔒 ক্ষেত্র এই key-তে এনক্রিপ্টেড; এক key ফাঁস মানে সব tenant নয় |
 | operating_mode | varchar(20) | `shadow | live`। `shadow` হলে কোনো বাহ্যিক side-effect নেই (SMS, gateway, router; 07 ডক §৯) |
 | plan_id | FK saas_plans | |
 | owner_name, owner_phone, owner_email | | |
@@ -40,6 +40,8 @@
 | schema_version | varchar(30) | সর্বশেষ tenant migration |
 
 **tenant_domains**: tenant_id, domain (unique), type (`subdomain|custom`), verified_at, is_primary।
+
+**tenant_data_keys** (envelope encryption, ADR-0002 #১২): tenant_id, version, key_wrapped (master key দিয়ে মোড়ানো; master key KMS/আলাদা সার্ভারে), master_key_id, status (`active|retiring|retired`), created_at, retired_at; 🔑 `tenant_id+version` unique। প্রতিটি ciphertext-এ key version থাকে, তাই rotation-এর সময় পুরোনো ডেটা পুরোনো key-তে পড়া যায় আর পটভূমিতে নতুন key-তে re-encrypt হয়; সব re-encrypt শেষ হলে পুরোনো key `retired`।
 
 **tenant_provisioning_runs**: tenant_id, step, status, error, started_at, finished_at (🔑 `tenant_id+step` unique, পুনরায় চালানো নিরাপদ)।
 

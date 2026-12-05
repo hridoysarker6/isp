@@ -50,7 +50,8 @@
 - [ ] **Pilot parity subset:** পাইলট ISP legacy-তে আসলে কোন মডিউল ব্যবহার করে (Complain, Stock, OLT, Employee, অনলাইন gateway…), কোনগুলো P6-এ লাগবে, কোনগুলো legacy-তে সমান্তরালে চলবে (লিখিত সম্মতি; তালিকা: 15 ডক §গ.২); সাথে নমুনা সংগ্রহ (15 ডক §গ.৩: সময়সহ পেমেন্ট, BTRC রিপোর্টের কপি, ইনভয়েস ও VAT অবস্থা)
 - [ ] Collector-এর রসিদ: Bluetooth থার্মাল প্রিন্টার লাগে কি না (PWA বনাম native সিদ্ধান্তে প্রভাব)
 - [ ] Walled garden বাস্তব CPE/ব্রাউজারে পরীক্ষা পরিকল্পনা
-- [ ] প্রযুক্তি সিদ্ধান্ত: Admin UI (Inertia/Livewire/SPA), মোবাইল (Flutter/PWA), tenancy লাইব্রেরি বনাম নিজস্ব, usage ডেটা (MySQL/ClickHouse)
+- [x] প্রযুক্তি সিদ্ধান্ত: Admin UI Inertia + Vue 3 ([ADR-0001](adr/0001-admin-ui-inertia-vue.md)), tenancy নিজস্ব লেয়ার ([ADR-0002](adr/0002-own-tenancy-layer.md)), dev পরিবেশ Windows + jojo server ও Linux CI ([ADR-0003](adr/0003-dev-environment.md)), usage ডেটা MySQL-এ শুরু (#১২)
+- [ ] প্রযুক্তি সিদ্ধান্ত বাকি: মোবাইল (Flutter/PWA, #৪)
 - [ ] RouterOS ল্যাব (CHR ভার্চুয়াল রাউটার + একটি বাস্তব MikroTik)
 - [ ] ব্র্যান্ড/নাম, ডোমেইন, hosting (সম্ভব হলে বাংলাদেশের ডেটা সেন্টার বিবেচনা)
 - **Exit (M0):** নিচের §৪ সিদ্ধান্ত-ব্লকার তালিকার P0–P4 সারি বন্ধ (রাউটার-সংযোগ মডেল #১৮ ও পাইলট বিন্যাস #২৪ সহ); পাইলট ISP (একটি greenfield, একটি switcher) সম্মত; merchant আবেদন জমা।
@@ -59,9 +60,9 @@
 
 ### Phase 1: Foundation Kernel (৪–৬ সপ্তাহ)
 **ডিজাইন:** 03, 08, 09, 13, 14
-- [ ] Laravel প্রকল্প গঠন (modular monolith: `app/Domain/{Tenancy,Customers,Billing,Payments,Network,Service,...}`), PSR-12, Pint/PHPStan, Pest, CI
+- [ ] Laravel প্রকল্প গঠন (Vue starter kit থেকে; modular monolith: `app/Domain/{Tenancy,Customers,Billing,Payments,Network,Service,...}`), কোড নিয়ম ও টুল-কনফিগ ([16 ডক](16-code-rules.md): Pint, Larastan, Pest, ESLint/Prettier, `vue-tsc`), Linux CI; থিম টোকেন ও মৌলিক component (05 ডক §৩, ADR-0004)
 - [ ] **Central DB** ও tenant provisioning (queued, idempotent): DB তৈরি→migrate→seed→admin; batched migration runner
-- [ ] Domain/subdomain → tenant নির্ণয়, tenant-aware connections, isolation টেস্ট স্যুট (**HTTP + queue job + cache/lock key + storage path + Reverb চ্যানেল + scheduled command**; 03 ডক)
+- [ ] নিজস্ব tenancy লেয়ার ([ADR-0002](adr/0002-own-tenancy-layer.md)): domain/subdomain → tenant নির্ণয়, tenant-aware connections, isolation টেস্ট স্যুট (**HTTP + queue job + cache/lock key + storage path + Reverb চ্যানেল + scheduled command**; 03 ডক)
 - [ ] PHP-FPM-এ শুরু (Octane পরে, isolation সবুজ হলে); tenant-প্রতি queue concurrency সীমা ও জবের jitter
 - [ ] **Envelope encryption:** tenant data key + master key (KMS), rotation রানবুক
 - [ ] SaaS plan/subscription/usage snapshot, **read-only মোড** (end-customer অপরিবর্তিত; **টাকা-প্রবেশ ও reactivation সবসময় খোলা**)
@@ -74,7 +75,7 @@
 - [ ] **Permission ইঞ্জিন:** roles/permissions/scopes/limits, Policy+Gate+global scope, approval_requests, step-up, audit_logs
 - [ ] Auth (লগইন, 2FA, OTP), ডিভাইস নিবন্ধন, token abilities
 - [ ] i18n (bn/en), টাইমজোন, সংখ্যা/তারিখ ফরম্যাট
-- [ ] Observability: structured log + correlation_id, error tracking, Horizon, মেট্রিক
+- [ ] Observability: structured log + correlation_id, error tracking, Horizon (শুধু Linux-এ; ADR-0003), মেট্রিক
 - [ ] Per-tenant backup/restore স্ক্রিপ্ট
 - **Exit:** (১) tenant A-র ডেটা B-তে পাওয়া অসম্ভব, সব পথে (HTTP, queue, cache, storage, চ্যানেল; স্বয়ংক্রিয় টেস্ট) (২) ledger property-test: যেকোনো ঘটনা-ক্রমে ডেবিট=ক্রেডিট; `party_balances` account+party ভিত্তিক (৩) outbox: ক্র্যাশ-পরীক্ষা পাস; কোনো consumer journal লেখে না (আর্কিটেকচার টেস্ট) (৪) permission ম্যাট্রিক্স টেস্ট জেনারেটর চালু (৫) নতুন tenant ১ মিনিটের মধ্যে প্রভিশন
 
@@ -195,8 +196,8 @@
 | # | সিদ্ধান্ত | ডক | দরকার | বর্তমান ঝোঁক |
 |---|---|---|---|---|
 | 1 | টার্গেট ISP আকার, প্রথম NAS (শুধু MikroTik?) | 00 | P0 | ছোট–মাঝারি, MikroTik প্রথম |
-| 2 | Admin UI প্রযুক্তি | 14 | P1 শুরু | Inertia/Livewire বনাম SPA, খোলা |
-| 3 | Tenancy: লাইব্রেরি বনাম নিজস্ব | 00 | P1 শুরু | খোলা |
+| 2 | Admin UI প্রযুক্তি | 14, ADR-0001 | P1 শুরু | **নির্ধারিত:** Inertia + Vue 3 (+ Tailwind, Vite) |
+| 3 | Tenancy: লাইব্রেরি বনাম নিজস্ব | 03, ADR-0002 | P1 শুরু | **নির্ধারিত:** নিজস্ব লেয়ার (database-per-tenant) |
 | 4 | মোবাইল: Flutter বনাম PWA | 14 | P2 (ডিজাইন), P6 (বিল্ড) | খোলা |
 | 5 | VAT/ইনভয়েস ফরম্যাট, হিসাবরক্ষক sign-off | 10, 15 §ক.৩ | P4 শুরুর আগে | brief প্রস্তুত; প্রস্তাব: VAT শুধু নিবন্ধিত tenant-এ, হার tenant বসাবে; sign-off বাকি |
 | 6 | রিসেলার ledger পোস্টিং sign-off | 10, 15 §ক.৪ | P6 শুরুর আগে | brief প্রস্তুত (#২৬-এর সাথে); sign-off বাকি |
@@ -230,7 +231,7 @@
 3. **Audit ও correlation_id** চালু; সংবেদনশীল ডেটা লগে নেই।
 4. **কনফিগারযোগ্য নিয়ম hardcode নয়** (`SettingsResolver`/Policy DTO) ও প্রতিটি মানের টেস্ট।
 5. **OpenAPI ও event schema** হালনাগাদ, contract diff CI-তে।
-6. **UI:** বাংলা+ইংরেজি, মোবাইল ভিউ, অ্যাক্সেসযোগ্য, খালি/ত্রুটি অবস্থা।
+6. **UI:** বাংলা+ইংরেজি, মোবাইল ভিউ, অ্যাক্সেসযোগ্য, খালি/ত্রুটি অবস্থা; ব্যবহার-বান্ধবতার ১২ নিয়ম মানা ([05 ডক §৩.৯](05-ui-design.md)); ফেজের task test-এর লক্ষ্য পূরণ (05 ডক §৭: P2, P4, P5, P6-এর Exit-এর অংশ)।
 7. **Observability:** মেট্রিক ও অ্যালার্ট; রানবুকে এন্ট্রি।
 8. **ডক হালনাগাদ** (এই ডিজাইন ডক বদলালে একই PR-এ)।
 9. **Migration স্ক্রিপ্ট** backward-compatible (expand→migrate→contract)।
@@ -298,7 +299,7 @@ M2 (পাইলট) পর্যন্ত যা সত্যিই দরক�
 | Phase | ডক |
 |---|---|
 | P0 | 01, 04, 06, 15 |
-| P1 | 03, 08, 09, 13, 14 |
+| P1 | 03, 08, 09, 13, 14, 16, ADR-0001–0004 |
 | P2 | 05, 07, 08, 09 |
 | P3 | 03, 07, 12 |
 | P4 | 10, 11 |

@@ -4,6 +4,8 @@
 Request (validation) -> Controller (thin) -> Service (business logic, transaction) -> Repository (query)
 
 ## Tenancy
+- **নিজস্ব লেয়ার** (লাইব্রেরি নয়), শুধু database-per-tenant। উপাদান (`TenantContext`, হোস্ট-ভিত্তিক নির্ণয়, queue payload-এ tenant, cache prefix, tenant disk, চ্যানেল নাম, scheduler fan-out, encryption key) ও টেস্ট: [ADR-0002](adr/0002-own-tenancy-layer.md)।
+- Context ছাড়া `tenant` connection-এ query হলে exception (fail closed), চুপচাপ অন্য DB নয়।
 - Central DB: tenants, domains, SaaS plans/subscriptions, রাউটার VPN address plan (`router_tunnels`)।
 - প্রতি ISP-র আলাদা DB। Migration runner batched ও queued; একজন ব্যর্থ হলে বাকিরা আটকাবে না।
 - **Isolation টেস্ট শুধু HTTP-তে নয়।** CI-তে স্বয়ংক্রিয়ভাবে:
@@ -53,7 +55,7 @@ Service -> NetworkCommand (DB) -> Queue job -> NetworkDriver -> (VPN tunnel) -> 
 
 ## Queue ও multi-tenant fairness
 - Queue আলাদা: billing, payments, network-high (reactivation), network-normal, network-low, sms, migration, reports, default।
-- প্রতি tenant-এ concurrency সীমা, যাতে একটি বড় tenant-এর ১০ হাজার ইনভয়েস বা বাল্ক SMS অন্যদের আটকায় না।
+- প্রতি tenant-এ concurrency সীমা, যাতে একটি বড় tenant-এর ১০ হাজার ইনভয়েস বা বাল্ক SMS অন্যদের আটকায় না। এটা অ্যাপের ভেতরে job middleware (Redis funnel, key `t:{uuid}:q:{queue}`), Horizon-এর ওপর নির্ভর নয় (ADR-0002 #৫)।
 - `network-high`-এর আলাদা worker pool, যা কখনো বাল্ক কাজে ব্যস্ত হয় না।
 - SLO: "পেমেন্ট থেকে লাইন চালু p95 < ২ মিনিট", মেট্রিক ও অ্যালার্টসহ।
 
@@ -74,7 +76,10 @@ Service -> NetworkCommand (DB) -> Queue job -> NetworkDriver -> (VPN tunnel) -> 
 
 ## Performance
 - শুরুতে **PHP-FPM**; Octane শুধু তখন, যখন isolation স্যুট Octane-এর নিচে সবুজ (state leak ঝুঁকি)।
-- Redis cache, cursor pagination; Horizon দিয়ে queue মনিটরিং।
+- Redis cache, cursor pagination; Horizon দিয়ে queue মনিটরিং (শুধু Linux-এ: CI, staging, production; লোকাল Windows-এ `queue:work`, [ADR-0003](adr/0003-dev-environment.md))।
+
+## Admin UI
+- Laravel + Inertia + Vue 3 + Tailwind ([ADR-0001](adr/0001-admin-ui-inertia-vue.md))। Inertia controller ও API controller দুটোই thin, একই Service ডাকে; page prop-এ সংবেদনশীল ক্ষেত্র নয়।
 
 ## টেস্ট কৌশল
 - Unit: billing/proration/allocation (ঋণাত্মক রাউন্ডিং সহ)।

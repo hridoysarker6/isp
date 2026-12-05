@@ -6,7 +6,8 @@
 ## ১. পরিধি ও সারফেস
 | সারফেস | Base | ব্যবহারকারী | প্রমাণীকরণ |
 |---|---|---|---|
-| **Staff API** | `/api/v1` | Admin panel (SPA), Collector/Technician অ্যাপ | SPA: cookie session (Sanctum); অ্যাপ: personal access token + ability |
+| **Staff API** | `/api/v1` | Collector/Technician অ্যাপ; Admin panel-এর async widget (search, typeahead) | Admin: Inertia-র একই session cookie (Sanctum stateful); অ্যাপ: personal access token + ability |
+| **Admin web** | Inertia page (`web` route) | ISP স্টাফ | session + CSRF; JSON API নয় ([ADR-0001](adr/0001-admin-ui-inertia-vue.md)) |
 | **Customer Portal API** | `/api/v1/portal` | কাস্টমার (web/PWA/অ্যাপ) | OTP লগইন → token |
 | **Reseller API** | `/api/v1/reseller` | রিসেলার ও কর্মী | লগইন + 2FA (ঐচ্ছিক) |
 | **Central API** | `/central/api/v1` | Platform Owner/Support/Billing/DevOps | আলাদা guard, 2FA বাধ্যতামূলক |
@@ -618,7 +619,7 @@ ISP নিজের সিস্টেমে (যেমন নিজস্ব CR
 10. Realtime, Central API (Phase 7a), Outbound webhooks (Phase 8)।
 
 ## ১৫. খোলা প্রশ্ন
-1. Admin SPA-র জন্য Inertia/Livewire (সার্ভার-রেন্ডার) নাকি পূর্ণ SPA + এই API? (সার্ভার-রেন্ডার হলে অ্যাডমিন UI-র জন্য JSON API কম লাগে; কিন্তু অ্যাপ/পোর্টাল/রিসেলারের জন্য API তবু দরকার।)
+1. ~~Admin UI: Inertia/Livewire নাকি পূর্ণ SPA?~~ **নির্ধারিত:** Inertia + Vue 3 ([ADR-0001](adr/0001-admin-ui-inertia-vue.md))। Admin page-এর জন্য JSON API লাগে না; অ্যাপ, পোর্টাল ও রিসেলারের জন্য এই API তবু দরকার।
 2. Public API/outbound webhook কবে (MVP-তে নয়, প্রস্তাব Phase 8)?
 3. Event store কি শুধু outbox (কিছুদিন পর পরিষ্কার) নাকি দীর্ঘমেয়াদি ইতিহাসও রাখব (বিশ্লেষণের জন্য)?
 4. GraphQL দরকার নেই (REST যথেষ্ট) এটা নিশ্চিত?

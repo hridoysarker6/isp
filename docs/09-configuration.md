@@ -300,7 +300,10 @@ connection > customer > package > reseller > pop > zone > branch > tenant > plat
 | `ui.currency_symbol_position` | ৳ চিহ্ন | before/after | before | T |
 | `ui.dashboard.widgets` | ড্যাশবোর্ড উইজেট | list | ডিফল্ট | T, role, user |
 | `ui.theme` | থিম | light/dark/auto | light | user |
-| `branding.logo/colors/domain/receipt_footer` | white-label | | প্ল্যাটফর্ম | T, R |
+| `ui.density` | টেবিলের ঘনত্ব | compact/comfortable | compact (ডেস্কটপ), comfortable (touch) | user |
+| `ui.font_scale` | বড় লেখা মোড (পুরো অ্যাপ) | 100/112/125 (%) | 100 | user |
+| `branding.logo/domain/receipt_footer` | white-label | | প্ল্যাটফর্ম | T, R |
+| `branding.accent` | primary রঙ (ইচ্ছামতো hex নয়; preset-গুলো AA-তে পরীক্ষিত, 05 ডক §৩.৭) | `indigo|blue|teal|green|purple|magenta|orange|slate` | indigo | T, R |
 | `ui.mask_phone_for_roles` | কোন রোলে ফোন আংশিক গোপন | roles | operator | T |
 
 ### ২.১৫ নিরাপত্তা ও অ্যাক্সেস

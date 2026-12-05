@@ -21,6 +21,9 @@
 | [13-permission-matrix.md](13-permission-matrix.md) | Permission matrix: রোল, স্কোপ, লিমিট, maker-checker, রিসেলার/কাস্টমার/platform |
 | [14-api-and-events.md](14-api-and-events.md) | API কনভেনশন ও এন্ডপয়েন্ট ক্যাটালগ, event ক্যাটালগ, outbox, realtime |
 | [15-decision-pack.md](15-decision-pack.md) | সিদ্ধান্ত-প্যাক: হিসাবরক্ষক ও আইনজীবীর brief ও sign-off ফর্ম, P0 মাঠ-জরিপ, পাইলট যাচাই |
+| [16-code-rules.md](16-code-rules.md) | কোড নিয়ম: ফোল্ডার গঠন, PHP/Laravel, টাকা ও সময়, Vue/TypeScript, টেস্ট, CI গেট, Git/PR, নিরাপত্তা চেকলিস্ট, শুধু-ফ্রি license নিয়ম |
+| [ui/design-system.html](ui/design-system.html) | ডিজাইন সিস্টেমের জীবন্ত নমুনা: টোকেন, ব্যাজ, টাইপোগ্রাফি, component, light/dark, ব্র্যান্ড রঙ |
+| [adr/](adr/README.md) | প্রযুক্তি-সিদ্ধান্তের রেকর্ড: Admin UI (Inertia + Vue), নিজস্ব tenancy, dev পরিবেশ, UI kit ও থিম |
 
 ## MVP সংজ্ঞা
 Phase 1 থেকে 6 শেষ হলে (M2 Pilot Ready): পাইলট #১ (greenfield/খুব ছোট ISP) লাইভ, পাইলট #২ (switcher) shadow → আর্থিক cutover → রাউটার wave। বিস্তারিত ও ছোট করার বিকল্প: [02-roadmap.md](02-roadmap.md) §১.২, §৭।
@@ -32,7 +35,6 @@ Phase 1 থেকে 6 শেষ হলে (M2 Pilot Ready): পাইলট #�
 - [ ] রাউটার-সংযোগ: VPN tunnel বসানো যাবে কি (P0 জরিপ; ফর্ম: 15 ডক §গ.১)
 - [ ] bKash/Nagad মার্চেন্ট আবেদন শুরু হয়েছে কি?
 - [ ] প্রথম SMS gateway কোনটি?
-- [ ] Tenancy: `stancl/tenancy` নাকি নিজস্ব লেয়ার?
 - [ ] Customer app: PWA নাকি Flutter? (SMS forwarder native Android নিশ্চিত)
 - [ ] হিসাবরক্ষক: আয় স্বীকৃতি, VAT tax point, রিসেলার হিসাব-মডেল, উৎসে কর কর্তন (brief প্রস্তুত: 15 ডক অংশ ক)
 - [ ] আইনি: IP-log retention, NAT log, BTRC রিপোর্ট, ডেটা সুরক্ষা (brief প্রস্তুত: 15 ডক অংশ খ)
