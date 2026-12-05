@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISP SaaS UI Mockup</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1c2433;--mut:#6b7488;--line:#e3e7ef;--pri:#3b4cca;--pri2:#eef0ff;--ok:#16794c;--okbg:#e3f6ec;--warn:#9a5b00;--warnbg:#fff1d6;--bad:#b3261e;--badbg:#fde8e6;--info:#1c5cb8;--infobg:#e4eefc}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Bengali","Hind Siliguri","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:#151b2e;color:#c9d0e4;padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+aside .logo{color:#fff;font-weight:700;font-size:16px;padding:6px 10px 14px}
+aside .logo small{display:block;color:#8c95b3;font-weight:400;font-size:11px}
+aside button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;font:inherit}
+aside button:hover{background:#222a45}
+aside button.on{background:var(--pri);color:#fff}
+aside .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6f7897;padding:12px 10px 4px}
+main{padding:0 22px 40px}
+header.top{display:flex;gap:12px;align-items:center;padding:14px 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.search{flex:1;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--mut)}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:13px}
+.sp{flex:1}
+h1{font-size:20px;margin:6px 0 14px}
+.grid{display:grid;gap:14px}
+.k4{grid-template-columns:repeat(4,1fr)}
+.k2{grid-template-columns:2fr 1fr}
+.k3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:14px}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .l{color:var(--mut);font-size:12px}
+.kpi .d{font-size:12px;margin-top:4px}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}.b-info{background:var(--infobg);color:var(--info)}.b-mut{background:#eceff5;color:var(--mut)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:#fafbfd}
+td{padding:9px 10px;border-bottom:1px solid var(--line)}
+tr:hover td{background:#fafbff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+.btn.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+.btn.d{color:var(--bad);border-color:#f0c4c0}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:6px}
+.bars i{flex:1;background:var(--pri);opacity:.85;border-radius:4px 4px 0 0;position:relative}
+.bars i:nth-child(odd){opacity:.6}
+.alert{border-left:4px solid var(--warn);background:var(--warnbg);padding:10px 14px;border-radius:8px;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+.alert.bad{border-color:var(--bad);background:var(--badbg)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0}
+.tabs span{padding:8px 14px;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent}
+.tabs span.on{color:var(--pri);border-color:var(--pri);font-weight:600}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:13px}
+.kv b{color:var(--mut);font-weight:500}
+.view{display:none}.view.on{display:block}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+.tl div{margin-bottom:10px;position:relative}
+.tl div:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--pri)}
+.phone{width:320px;border:10px solid #151b2e;border-radius:34px;background:#fff;overflow:hidden;margin:0 auto}
+.phone .bar{background:var(--pri);color:#fff;padding:14px 16px}
+.phone .it{padding:12px 14px;border-bottom:1px solid var(--line)}
+.phone .nav{display:flex;justify-content:space-around;padding:10px;background:#fafbfd;font-size:12px;color:var(--mut)}
+.mut{color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin:8px 0 0}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;flex-wrap:wrap}aside .grp{display:none}.k4,.k3,.k2{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="nav">
+  <div class="logo">নেটবিল<small>ISP SaaS · মকআপ (নমুনা ডেটা)</small></div>
+  <div class="grp">প্রধান</div>
+  <button data-v="dash" class="on">▦ ড্যাশবোর্ড</button>
+  <button data-v="cust">👥 কাস্টমার</button>
+  <button data-v="detail">👤 কাস্টমার ডিটেইল</button>
+  <div class="grp">বিলিং</div>
+  <button data-v="pay">৳ পেমেন্ট ও TrxID</button>
+  <div class="grp">নেটওয়ার্ক</div>
+  <button data-v="net">⚙ নেটওয়ার্ক</button>
+  <div class="grp">ব্যবসা</div>
+  <button data-v="reseller">🏪 রিসেলার</button>
+  <div class="grp">মোবাইল</div>
+  <button data-v="collector">📱 Collector অ্যাপ</button>
+  <button data-v="portal">📱 কাস্টমার পোর্টাল</button>
+</aside>
+<main>
+<header class="top">
+  <div class="search">🔍 নাম, মোবাইল, PPPoE ইউজার, ID, IP খুঁজুন…</div>
+  <span class="pill">বাংলা | EN</span>
+  <span class="pill">🔔 3</span>
+  <span class="pill">রহিম ISP ▾</span>
+</header>
+
+<!-- DASHBOARD -->
+<section class="view on" id="dash">
+  <h1>ড্যাশবোর্ড</h1>
+  <div class="alert bad">⚠ <div><b>মিরপুর POP-2:</b> ১২৪টি কাস্টমার অফলাইন (৩ মিনিট ধরে)। <a href="#" onclick="go('net');return false">নেটওয়ার্ক দেখুন</a> · <button class="btn">সবাইকে outage SMS</button></div></div>
+  <div class="grid k4">
+    <div class="card kpi"><div class="l">Active কাস্টমার</div><div class="v">4,812</div><div class="d up">▲ ৬৮ এই মাসে</div></div>
+    <div class="card kpi"><div class="l">আজকের কালেকশন</div><div class="v">৳ 1,86,400</div><div class="d up">▲ গতকালের চেয়ে ১২%</div></div>
+    <div class="card kpi"><div class="l">মোট বকেয়া</div><div class="v">৳ 9,24,000</div><div class="d dn">▼ ৩৮৭ জন</div></div>
+    <div class="card kpi"><div class="l">এখন অনলাইন</div><div class="v">3,904</div><div class="d mut">৮১% active</div></div>
+  </div>
+  <div class="grid k2" style="margin-top:14px">
+    <div class="card"><h3>কালেকশন (শেষ ১৪ দিন)</h3>
+      <div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:62%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:90%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:74%"></i><i style="height:85%"></i><i style="height:60%"></i><i style="height:95%"></i></div>
+      <p class="note">bKash 54% · Nagad 18% · Cash 24% · অন্যান্য 4%</p></div>
+    <div class="card"><h3>আপনার করণীয়</h3>
+      <div class="it row" style="justify-content:space-between;padding:8px 0"><span>Unmatched TrxID</span><span class="badge b-warn">14</span></div>
+      <div class="it row" style="justify-content:space-between;padding:8px 0"><span>KYC পেন্ডিং</span><span class="badge b-info">9</span></div>
+      <div class="it row" style="justify-content:space-between;padding:8px 0"><span>আজ suspend হবে</span><span class="badge b-bad">57</span></div>
+      <div class="it row" style="justify-content:space-between;padding:8px 0"><span>Router কমান্ড ব্যর্থ</span><span class="badge b-bad">3</span></div>
+      <div class="it row" style="justify-content:space-between;padding:8px 0"><span>খোলা ticket</span><span class="badge b-mut">22</span></div></div>
+  </div>
+</section>
+
+<!-- CUSTOMERS -->
+<section class="view" id="cust">
+  <div class="row" style="justify-content:space-between"><h1>কাস্টমার</h1><div class="row"><button class="btn">Import</button><button class="btn p">+ নতুন কাস্টমার</button></div></div>
+  <div class="filters">
+    <span class="pill">স্ট্যাটাস: সব ▾</span><span class="pill">এলাকা/POP ▾</span><span class="pill">প্যাকেজ ▾</span><span class="pill">রিসেলার ▾</span><span class="pill">বকেয়া ▾</span><span class="pill">★ Saved: আজ due</span>
+  </div>
+  <div class="card" style="padding:0;overflow:auto"><table>
+    <tr><th>☐</th><th>ID</th><th>নাম / মোবাইল</th><th>PPPoE</th><th>প্যাকেজ</th><th>এলাকা</th><th>স্ট্যাটাস</th><th>বকেয়া</th><th>অনলাইন</th><th></th></tr>
+    <tr><td>☐</td><td>C-10231</td><td>আব্দুল করিম<br><span class="mut">01711-••••45</span></td><td>karim_10231</td><td>10 Mbps · ৳500</td><td>মিরপুর-১০</td><td><span class="badge b-ok">● Active</span></td><td>৳ 0</td><td>🟢</td><td><button class="btn" onclick="go('detail')">খুলুন</button></td></tr>
+    <tr><td>☐</td><td>C-10232</td><td>সুমাইয়া আক্তার<br><span class="mut">01821-••••90</span></td><td>sumaiya_10232</td><td>20 Mbps · ৳800</td><td>মিরপুর-১১</td><td><span class="badge b-warn">◐ Due</span></td><td class="dn">৳ 800</td><td>🟢</td><td><button class="btn" onclick="go('detail')">খুলুন</button></td></tr>
+    <tr><td>☐</td><td>C-10233</td><td>মোঃ জাহিদ<br><span class="mut">01911-••••12</span></td><td>zahid_10233</td><td>10 Mbps · ৳500</td><td>পল্লবী</td><td><span class="badge b-bad">■ Suspended</span></td><td class="dn">৳ 1,000</td><td>⚪</td><td><button class="btn" onclick="go('detail')">খুলুন</button></td></tr>
+    <tr><td>☐</td><td>C-10234</td><td>নাজমা বেগম<br><span class="mut">01611-••••77</span></td><td>nazma_10234</td><td>5 Mbps · ৳350</td><td>কাফরুল</td><td><span class="badge b-info">○ নতুন (KYC)</span></td><td>৳ 0</td><td>⚪</td><td><button class="btn" onclick="go('detail')">খুলুন</button></td></tr>
+  </table></div>
+  <p class="note">৫ জন নির্বাচিত হলে উপরে বাল্ক বার: SMS · Suspend · প্যাকেজ বদল · এক্সপোর্ট (সংখ্যাসহ confirm)। মোবাইলে সারি কার্ড হয়ে যায়।</p>
+</section>
+
+<!-- DETAIL -->
+<section class="view" id="detail">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><b style="font-size:18px">সুমাইয়া আক্তার</b> <span class="badge b-warn">◐ Due</span> <span class="mut">C-10232 · মিরপুর-১১</span></div>
+      <div class="row"><button class="btn p">৳ পেমেন্ট নিন</button><button class="btn">Promise to pay</button><button class="btn">প্যাকেজ বদল</button><button class="btn">SMS</button><button class="btn d">Suspend</button></div>
+    </div>
+    <div class="row" style="margin-top:10px"><span class="badge b-bad">বকেয়া ৳ 800</span><span class="badge b-ok">🟢 অনলাইন · 10.20.4.77 · ৩ দিন ২ ঘণ্টা</span><span class="badge b-info">ONU Rx −21.4 dBm ✓</span></div>
+  </div>
+  <div class="tabs"><span class="on">ওভারভিউ</span><span>কানেকশন (2)</span><span>ইনভয়েস ও পেমেন্ট</span><span>সেশন</span><span>Ticket</span><span>KYC</span><span>লগ</span></div>
+  <div class="grid k3">
+    <div class="card"><h3>প্রোফাইল</h3><div class="kv"><b>মোবাইল</b>01821-••••90<b>ঠিকানা</b>বাড়ি ১২, রোড ৫, মিরপুর-১১<b>NID</b>✓ যাচাইকৃত<b>রিসেলার</b>সরাসরি<b>যোগদান</b>১২ মার্চ ২০২৪</div></div>
+    <div class="card"><h3>বিল</h3><div class="kv"><b>প্যাকেজ</b>20 Mbps · ৳800<b>সাইকেল</b>প্রিপেইড, ক্যালেন্ডার মাস<b>Due date</b>১০ ডিসেম্বর<b>Grace</b>২ দিন<b>Wallet</b>৳ 0<b>পরের বিল</b>১ জানুয়ারি</div></div>
+    <div class="card"><h3>টাইমলাইন</h3><div class="tl"><div>৫ ডিসেম্বর · SMS রিমাইন্ডার পাঠানো হয়েছে</div><div>১ ডিসেম্বর · ইনভয়েস #INV-8841 তৈরি (৳800)</div><div>২৮ নভেম্বর · bKash ৳800 গৃহীত (Trx…9F2)</div></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>পেমেন্ট নিন: allocation প্রিভিউ</h3>
+    <div class="row"><span class="pill">৳ 800</span><span class="pill">মাধ্যম: bKash ▾</span><span class="pill">TrxID: ____</span></div>
+    <p class="note">→ INV-8841 (৳800) পুরো পরিশোধ হবে · পেমেন্টের পর অটো reactivate (প্রযোজ্য হলে) ও রসিদ SMS।</p></div>
+</section>
+
+<!-- PAY -->
+<section class="view" id="pay">
+  <h1>Unmatched পেমেন্ট (TrxID)</h1>
+  <div class="card" style="padding:0"><table>
+    <tr><th>সময়</th><th>মাধ্যম</th><th>TrxID</th><th>প্রেরক</th><th>পরিমাণ</th><th>সাজেশন</th><th></th></tr>
+    <tr><td>১০:২৪</td><td>bKash</td><td>BK7F29X1</td><td>01821-••••90</td><td>৳ 800</td><td>সুমাইয়া আক্তার <span class="badge b-ok">৯৮% মিল</span></td><td><button class="btn p">ম্যাচ</button></td></tr>
+    <tr><td>০৯:৫১</td><td>Nagad</td><td>NG20C4A8</td><td>01755-••••31</td><td>৳ 500</td><td>আব্দুল করিম <span class="badge b-warn">৬১% মিল</span></td><td><button class="btn">দেখুন</button></td></tr>
+    <tr><td>০৯:১০</td><td>bKash</td><td>BK11Q0ZZ</td><td>01399-••••08</td><td>৳ 1,200</td><td class="mut">কোনো মিল নেই</td><td><button class="btn">খুঁজুন</button></td></tr>
+  </table></div>
+  <p class="note">নিয়ম: মিল ≥ ৯৫% হলে অটো ম্যাচ (সেটিংসে বদলানো যায়) · duplicate TrxID স্বয়ংক্রিয়ভাবে আটকানো।</p>
+</section>
+
+<!-- NET -->
+<section class="view" id="net">
+  <h1>নেটওয়ার্ক</h1>
+  <div class="grid k3">
+    <div class="card"><h3>রাউটার</h3><table><tr><td>MK-Mirpur-1</td><td><span class="badge b-ok">● Up</span></td><td>1,820</td></tr><tr><td>MK-Mirpur-2</td><td><span class="badge b-bad">● Down</span></td><td>0/124</td></tr><tr><td>MK-Pallabi</td><td><span class="badge b-ok">● Up</span></td><td>960</td></tr></table></div>
+    <div class="card"><h3>কমান্ড ব্যর্থতা কিউ</h3><div class="it" style="padding:6px 0">Disable secret · zahid_10233 · timeout <button class="btn">Retry</button></div><div class="it" style="padding:6px 0">Disconnect · rina_9981 · router down <button class="btn">Retry</button></div><p class="note">Router ফিরলে অটো retry + reconciliation।</p></div>
+    <div class="card"><h3>OLT / ONU</h3><div class="kv"><b>অফলাইন ONU</b><span class="dn">41</span><b>দুর্বল সিগন্যাল</b><span class="mut">17 (−27 dBm এর নিচে)</span><b>LOS</b>6</div></div>
+  </div>
+</section>
+
+<!-- RESELLER -->
+<section class="view" id="reseller">
+  <h1>রিসেলার: ফাহিম নেটওয়ার্ক</h1>
+  <div class="grid k4">
+    <div class="card kpi"><div class="l">Wallet</div><div class="v">৳ 12,400</div><div class="d dn">কম ব্যালেন্স সতর্কতা: ৳5,000</div></div>
+    <div class="card kpi"><div class="l">কাস্টমার</div><div class="v">312</div></div>
+    <div class="card kpi"><div class="l">এই মাসের কমিশন</div><div class="v">৳ 18,650</div></div>
+    <div class="card kpi"><div class="l">Wholesale হার (10 Mbps)</div><div class="v">৳ 380</div><div class="d mut">বিক্রয় ৳500</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>সাম্প্রতিক wallet লেনদেন</h3><table><tr><td>Top-up bKash</td><td class="up">+ ৳ 20,000</td></tr><tr><td>৫টি কাস্টমার activation</td><td class="dn">− ৳ 1,900</td></tr></table></div>
+</section>
+
+<!-- COLLECTOR -->
+<section class="view" id="collector">
+  <h1>Collector অ্যাপ (অফলাইন-সক্ষম)</h1>
+  <div class="phone">
+    <div class="bar"><b>আজকের রুট: মিরপুর-১০</b><br><small>🟠 অফলাইন · ৩টি sync বাকি</small></div>
+    <div class="it"><b>আব্দুল করিম</b> <span class="badge b-warn">৳ 500</span><br><span class="mut">বাড়ি ৪, রোড ২ · ১২০ মি.</span><br><button class="btn p" style="margin-top:6px">ক্যাশ নিন</button> <button class="btn">📞</button></div>
+    <div class="it"><b>রফিক উদ্দিন</b> <span class="badge b-bad">৳ 1,000</span><br><span class="mut">বাড়ি ১১, রোড ৩ · ২২০ মি.</span><br><button class="btn p" style="margin-top:6px">ক্যাশ নিন</button> <button class="btn">📞</button></div>
+    <div class="it"><b>শারমিন</b> <span class="badge b-ok">পরিশোধিত ✓</span></div>
+    <div class="it" style="background:#fafbfd">আজ আদায়: <b>৳ 4,200</b> / লক্ষ্য ৳ 9,500<br><button class="btn" style="margin-top:6px">দিনের settlement</button></div>
+    <div class="nav"><span>রুট</span><span>আদায়</span><span>টাস্ক</span><span>Sync</span></div>
+  </div>
+</section>
+
+<!-- PORTAL -->
+<section class="view" id="portal">
+  <h1>কাস্টমার পোর্টাল / অ্যাপ</h1>
+  <div class="phone">
+    <div class="bar"><b>হ্যালো, সুমাইয়া</b><br><small>20 Mbps · মেয়াদ ১০ ডিসেম্বর</small></div>
+    <div class="it"><span class="mut">বকেয়া বিল</span><div style="font-size:28px;font-weight:700">৳ 800</div>
+      <button class="btn p" style="width:100%;margin-top:8px;background:#e2136e;border-color:#e2136e">bKash দিয়ে পরিশোধ</button>
+      <button class="btn" style="width:100%;margin-top:6px">Nagad / কার্ড</button></div>
+    <div class="it">🟢 সংযোগ চালু · Speed test · <a href="#">প্যাকেজ বদল</a></div>
+    <div class="it">🎁 বন্ধুকে রেফার করুন: ৳50 ছাড়</div>
+    <div class="it">🎫 সমস্যা জানান (Ticket)</div>
+    <div class="nav"><span>হোম</span><span>ইনভয়েস</span><span>সাপোর্ট</span><span>প্রোফাইল</span></div>
+  </div>
+  <p class="note" style="text-align:center">Suspend অবস্থায় যেকোনো সাইট খুললে এই পেজের "বিল দিন" restricted পেজ দেখাবে (walled garden)।</p>
+</section>
+
+</main>
+</div>
+<script>
+function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===id));window.scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+</script>
+</body>
+</html>
