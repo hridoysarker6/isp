@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\ComplianceController;
 use App\Http\Controllers\Admin\IncomingController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\ResellerController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RouterController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Core\TargetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\PayPageController;
+use App\Http\Controllers\Reseller\PortalController as ResellerPortalController;
 use Illuminate\Support\Facades\Route;
 
 // Uptime probe for any host; touches only shared parts.
@@ -80,6 +82,12 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
 
     Route::middleware(['auth', 'auth.session', 'session.valid'])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
+        Route::get('reseller', [ResellerPortalController::class, 'index'])->name('reseller.portal');
+        Route::post('reseller/connections/{connection}/recharge', [ResellerPortalController::class, 'recharge'])->whereNumber('connection')->name('reseller.recharge');
+        Route::post('reseller/topups', [ResellerPortalController::class, 'topup'])->middleware('throttle:10,1')->name('reseller.topup');
+        Route::post('reseller/customers', [ResellerPortalController::class, 'customer'])->middleware('throttle:30,1')->name('reseller.customer');
+        Route::post('reseller/connections/{connection}/suspend', [ResellerPortalController::class, 'suspend'])->whereNumber('connection')->name('reseller.suspend');
+        Route::post('reseller/connections/{connection}/unsuspend', [ResellerPortalController::class, 'unsuspend'])->whereNumber('connection')->name('reseller.unsuspend');
 
         Route::post('step-up', [StepUpController::class, 'store'])->name('step-up');
         Route::post('impersonation/stop', [ImpersonationController::class, 'stop'])->name('impersonation.stop');
@@ -199,6 +207,22 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::post('tickets/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('admin.tickets.assign');
             Route::post('tickets/{ticket}/comment', [TicketController::class, 'comment'])->whereNumber('ticket')->name('admin.tickets.comment');
             Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->whereNumber('ticket')->name('admin.tickets.close');
+            Route::get('resellers', [ResellerController::class, 'index'])->name('admin.resellers');
+            Route::post('resellers', [ResellerController::class, 'store'])->name('admin.resellers.store');
+            Route::get('resellers/{reseller}', [ResellerController::class, 'show'])->whereNumber('reseller')->name('admin.resellers.show');
+            Route::patch('resellers/{reseller}', [ResellerController::class, 'update'])->whereNumber('reseller')->name('admin.resellers.update');
+            Route::post('resellers/{reseller}/rates', [ResellerController::class, 'rate'])->whereNumber('reseller')->name('admin.resellers.rate');
+            Route::delete('resellers/{reseller}/rates/{package}', [ResellerController::class, 'rateRemove'])->whereNumber(['reseller', 'package'])->name('admin.resellers.rate.remove');
+            Route::post('resellers/{reseller}/customers', [ResellerController::class, 'assign'])->whereNumber('reseller')->name('admin.resellers.assign');
+            Route::delete('resellers/{reseller}/customers/{customer}', [ResellerController::class, 'release'])->whereNumber(['reseller', 'customer'])->name('admin.resellers.release');
+            Route::post('resellers/{reseller}/topups', [ResellerController::class, 'topup'])->whereNumber('reseller')->name('admin.resellers.topup');
+            Route::post('reseller-topups/{topup}/approve', [ResellerController::class, 'approveTopup'])->whereNumber('topup')->name('admin.resellers.topup.approve');
+            Route::post('reseller-topups/{topup}/reject', [ResellerController::class, 'rejectTopup'])->whereNumber('topup')->name('admin.resellers.topup.reject');
+            Route::post('resellers/{reseller}/connections/{connection}/recharge', [ResellerController::class, 'recharge'])->whereNumber(['reseller', 'connection'])->name('admin.resellers.recharge');
+            Route::post('reseller-recharges/{recharge}/void', [ResellerController::class, 'voidRecharge'])->whereNumber('recharge')->name('admin.resellers.recharge.void');
+            Route::post('resellers/{reseller}/logins', [ResellerController::class, 'loginAdd'])->whereNumber('reseller')->name('admin.resellers.login.add');
+            Route::patch('resellers/{reseller}/logins/{user}', [ResellerController::class, 'loginActive'])->whereNumber(['reseller', 'user'])->name('admin.resellers.login.active');
+            Route::post('resellers/{reseller}/logins/{user}/password', [ResellerController::class, 'loginReset'])->whereNumber(['reseller', 'user'])->name('admin.resellers.login.reset');
             Route::get('audit', [AuditController::class, 'index'])->name('admin.audit');
         });
     });

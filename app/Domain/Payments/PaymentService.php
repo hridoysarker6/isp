@@ -37,7 +37,7 @@ final class PaymentService
     /** Channels where a person is standing there, so a bad amount can simply be refused (docs/10 §৭). */
     private const SYNC = ['counter', 'collector', 'reseller', 'manual'];
 
-    private const LEDGER = ['cash_drawer' => 'CASH_ON_HAND', 'collector' => 'CASH_ON_HAND', 'bkash' => 'BKASH_CLEARING', 'nagad' => 'NAGAD_CLEARING', 'rocket' => 'BANK', 'bank' => 'BANK'];
+    public const LEDGER = ['cash_drawer' => 'CASH_ON_HAND', 'collector' => 'CASH_ON_HAND', 'bkash' => 'BKASH_CLEARING', 'nagad' => 'NAGAD_CLEARING', 'rocket' => 'BANK', 'bank' => 'BANK'];
 
     public function __construct(
         private readonly LedgerService $ledger,

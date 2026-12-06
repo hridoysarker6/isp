@@ -88,7 +88,7 @@ final class Recharges
     }
 
     /** @return int|null the recharge id, or null when the wallet cannot pay for even one period */
-    public function apply(int $connectionId, ?int $paymentId, string $source, ?int $actorId): ?int
+    public function apply(int $connectionId, ?int $paymentId, string $source, ?int $actorId, ?int $resellerId = null, int $wholesaleMinor = 0): ?int
     {
         $db = DB::connection('tenant');
         $today = $this->clock->today();
@@ -100,10 +100,22 @@ final class Recharges
         if ($quote['total'] <= 0) {
             return null;
         }
-        $wallet = $this->wallets->balance((int) $conn->customer_id);
-        $months = $this->settings->bool('validity.allow_multi_period') ? min(intdiv($wallet, $quote['total']), $this->settings->int('validity.max_advance_months')) : min(1, intdiv($wallet, $quote['total']));
-        if ($months < 1) {
-            return null;
+        if ($resellerId !== null) {
+            // A reseller pays the ISP's wholesale price from the reseller wallet, one month at a time; the customer's own wallet is not touched.
+            // VAT on a reseller sale (whose price, whose invoice) waits for the accountant's decision, so a VAT package is refused here.
+            if ($quote['vat'] > 0) {
+                throw new PermissionException('Reseller recharge is not available for a package that carries VAT yet.');
+            }
+            if ($wholesaleMinor <= 0) {
+                throw new PermissionException('This reseller has no wholesale rate for the package.');
+            }
+            $months = 1;
+        } else {
+            $wallet = $this->wallets->balance((int) $conn->customer_id);
+            $months = $this->settings->bool('validity.allow_multi_period') ? min(intdiv($wallet, $quote['total']), $this->settings->int('validity.max_advance_months')) : min(1, intdiv($wallet, $quote['total']));
+            if ($months < 1) {
+                return null;
+            }
         }
 
         $expires = $conn->expires_on === null ? null : CarbonImmutable::parse((string) $conn->expires_on);
@@ -134,10 +146,12 @@ final class Recharges
             throw new PermissionException('This period has already been recharged.');
         }
         $policy = BillingPolicy::resolve($this->settings, $today);
-        $total = $quote['total'] * $months;
-        $vat = $quote['vat'] * $months;
-        $net = $quote['net'] * $months;
+        $unit = $resellerId === null ? $quote['net'] : $wholesaleMinor; // what the ISP earns per month
+        $total = $resellerId === null ? $quote['total'] * $months : $wholesaleMinor;
+        $vat = $resellerId === null ? $quote['vat'] * $months : 0;
+        $net = $resellerId === null ? $quote['net'] * $months : $wholesaleMinor;
         $id = (int) $db->table('recharges')->insertGetId([
+            'reseller_id' => $resellerId, 'retail_minor' => $resellerId === null ? null : $quote['total'],
             'connection_id' => $connectionId, 'customer_id' => $conn->customer_id, 'package_id' => $conn->package_id, 'payment_id' => $paymentId,
             'period_start' => $periodStart->toDateString(), 'period_end' => $newExpiry->toDateString(), 'previous_expires_on' => $expires?->toDateString(),
             'months' => $months, 'price_minor' => $net, 'vat_minor' => $vat, 'total_minor' => $total, 'receipt_no' => $this->numbers->next('receipt'),
@@ -151,12 +165,14 @@ final class Recharges
         for ($i = 0; $i < $months; $i++) {
             $start = $i === 0 ? $periodStart : Cycle::addMonths($periodStart, $i, $anchor);
             if ($policy->revenueRecognition !== 'service_period' || $start->lessThanOrEqualTo($today)) {
-                $direct += $quote['net'];
+                $direct += $unit;
             } else {
-                $deferred[$start->toDateString()] = $quote['net'];
+                $deferred[$start->toDateString()] = $unit;
             }
         }
-        $lines = [L::debit('CUSTOMER_WALLET', Money::ofMinor($total), 'customer', (int) $conn->customer_id, $connectionId)];
+        $lines = [$resellerId === null
+            ? L::debit('CUSTOMER_WALLET', Money::ofMinor($total), 'customer', (int) $conn->customer_id, $connectionId)
+            : L::debit('RESELLER_WALLET', Money::ofMinor($total), 'reseller', $resellerId, $connectionId)];
         if ($direct > 0) {
             $lines[] = L::credit('REVENUE_SUBSCRIPTION', Money::ofMinor($direct));
         }

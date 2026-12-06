@@ -37,6 +37,28 @@ final class Customers
     public function create(int $actorId, array $data): array
     {
         $this->authorizer->ensure($actorId, 'customers.create');
+
+        return $this->insertCustomer($actorId, $data, null);
+    }
+
+    /**
+     * A customer a reseller's own login signs up: the same checks and the same rows, but no staff permission (the portal has already
+     * checked the reseller may do this) and the customer is the reseller's from the first moment.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{id: int, code: string}
+     */
+    public function createForReseller(int $actorId, int $resellerId, array $data): array
+    {
+        return $this->insertCustomer($actorId, $data, $resellerId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{id: int, code: string}
+     */
+    private function insertCustomer(int $actorId, array $data, ?int $resellerId): array
+    {
         $data += ['name' => '', 'phone' => ''];
         if (trim((string) $data['name']) === '') {
             throw new PermissionException('Name is required.');
@@ -49,7 +71,7 @@ final class Customers
         }
         $this->assertPlacement($data['branch_id'] ?? null, $data['zone_id'] ?? null, $data['pop_id'] ?? null);
 
-        return DB::connection('tenant')->transaction(function () use ($actorId, $data, $phone, $alt, $type): array {
+        return DB::connection('tenant')->transaction(function () use ($actorId, $data, $phone, $alt, $type, $resellerId): array {
             $now = $this->now();
             $code = $this->numbers->next('customer');
             $id = (int) DB::connection('tenant')->table('customers')->insertGetId([
@@ -59,7 +81,7 @@ final class Customers
                 'customer_type' => $type, 'vat_bin' => $data['vat_bin'] ?? null,
                 'address' => $data['address'] ?? null, 'area' => $data['area'] ?? null,
                 'branch_id' => $data['branch_id'] ?? null, 'zone_id' => $data['zone_id'] ?? null, 'pop_id' => $data['pop_id'] ?? null,
-                'billing_mode' => (string) $this->settings->get('billing.mode'), 'status' => 'new', 'joined_at' => substr($now, 0, 10),
+                'billing_mode' => (string) $this->settings->get('billing.mode'), 'status' => 'new', 'joined_at' => substr($now, 0, 10), 'reseller_id' => $resellerId,
                 'tags' => json_encode($data['tags'] ?? []), 'notes' => $data['notes'] ?? null,
                 'created_by' => $actorId, 'created_at' => $now, 'updated_at' => $now,
             ]);
@@ -78,6 +100,24 @@ final class Customers
     public function addConnection(int $actorId, int $customerId, int $packageId, ?string $pppoeUsername = null, ?string $pppoePassword = null, ?int $popId = null, int $installationFeeMinor = 0): array
     {
         $this->authorizer->ensure($actorId, 'connections.create');
+
+        return $this->insertConnection($actorId, $customerId, $packageId, $pppoeUsername, $pppoePassword, $popId, $installationFeeMinor);
+    }
+
+    /**
+     * A line a reseller signs up for its own customer. It always starts "pending" and is a recharge line, because the reseller's wallet
+     * pays by recharge; the ISP switches it on after the install.
+     *
+     * @return array{id: int}
+     */
+    public function addConnectionForReseller(int $actorId, int $customerId, int $packageId, string $pppoeUsername, string $pppoePassword): array
+    {
+        return $this->insertConnection($actorId, $customerId, $packageId, $pppoeUsername, $pppoePassword, null, 0, 'recharge');
+    }
+
+    /** @return array{id: int} */
+    private function insertConnection(int $actorId, int $customerId, int $packageId, ?string $pppoeUsername, ?string $pppoePassword, ?int $popId, int $installationFeeMinor, ?string $forceBillingType = null): array
+    {
         $customer = DB::connection('tenant')->table('customers')->where('id', $customerId)->first() ?? throw new PermissionException('Unknown customer.');
         $package = DB::connection('tenant')->table('packages')->where('id', $packageId)->where('is_active', true)->whereNull('deleted_at')->first()
             ?? throw new PermissionException('Unknown or inactive package.');
@@ -92,13 +132,13 @@ final class Customers
             throw new PermissionException('A PPPoE package needs a PPPoE username.');
         }
 
-        return DB::connection('tenant')->transaction(function () use ($actorId, $customer, $package, $username, $pppoePassword, $popId, $installationFeeMinor): array {
+        return DB::connection('tenant')->transaction(function () use ($actorId, $customer, $package, $username, $pppoePassword, $popId, $installationFeeMinor, $forceBillingType): array {
             $now = $this->now();
             $id = (int) DB::connection('tenant')->table('connections')->insertGetId([
                 'uuid' => (string) Str::uuid(), 'customer_id' => $customer->id, 'type' => $package->type, 'package_id' => $package->id,
                 'pop_id' => $popId ?? $customer->pop_id, 'pppoe_username' => $username,
                 'pppoe_password_encrypted' => $pppoePassword === null || $pppoePassword === '' ? null : $this->cipher->encrypt($pppoePassword),
-                'billing_type' => $package->billing_type_default ?? (string) $this->settings->get('billing.type'),
+                'billing_type' => $forceBillingType ?? $package->billing_type_default ?? (string) $this->settings->get('billing.type'),
                 'billing_cycle' => (string) $this->settings->get('billing.cycle'),
                 'billing_day' => (int) $this->settings->get('billing.cycle_day'),
                 'status' => 'pending', 'installation_fee_minor' => $installationFeeMinor, 'created_at' => $now, 'updated_at' => $now,

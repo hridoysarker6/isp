@@ -108,7 +108,14 @@
   - [x] অন্য সফটওয়্যারের সাথে তুলনা: নাম ধরে কিছু নেই; "সাধারণ টাইমার-ভিত্তিক সাসপেন্ড" পদ্ধতির সাথে পার্থক্য; হিরোর কার্ড "উদাহরণ" লেবেলে, নম্বর বানানো; নাম ধরে দাবি নয়; শুধু যাচাইযোগ্য ফিচার-তুলনা (docs/01-এর নোট অনুযায়ী প্রতিযোগী তথ্য সাধারণ জ্ঞান, ডেমো দেখে যাচাই ছাড়া নাম লেখা যাবে না); যে ফিচার এখনো হয়নি (gateway, portal, ইত্যাদি) "শীঘ্রই" লেবেলে
   - [~] রেসপন্সিভ (মোবাইল-first, ওভারফ্লো নেই ✓), OG/description meta ✓। **বাকি:** dark mode যাচাই, ইংরেজি টগল, OG ছবি, মোবাইলে মেনু, প্রাইসিং সেকশন (প্ল্যান ঠিক হলে), dark/light, দ্রুত লোড, SEO meta + OG, বাংলা ফন্ট; ইংরেজি টগল পরে
   - [~] ব্রাউজারে মোবাইল/ডেস্কটপ যাচাই ✓; কনটেন্ট এখন `Home.vue`-তে সরাসরি বাংলা (`lang/bn.json`-এ নয়, ইংরেজি টগলের সময় সরানো হবে); test: `HomePageTest`
-- [ ] রিসেলার hierarchy, wallet, wholesale, কমিশন, পোর্টাল
+- [~] **রিসেলার (এজেন্ট, `reseller_wallet` মোড, এক স্তর)** — ডেমোতে ব্রাউজারে end-to-end যাচাই (রিসেলার → রেট → কাস্টমার assign → top-up → দ্বিতীয়জনের অনুমোদন → রিচার্জ → statement)
+  - [x] `resellers`, `reseller_package_rates`, `reseller_topups`; `/admin/resellers` (তালিকা, বিস্তারিত, ক্রেডিট সীমা, কম-ব্যালান্স সতর্কতা, suspend)
+  - [x] Wallet = `RESELLER_WALLET` ledger; top-up maker-checker (অনুরোধকারী নিজে অনুমোদন করতে পারে না), একই bKash trx দুইবার নয়; passbook statement
+  - [x] রিসেলার রিচার্জ (docs/10 §২০.৬): wholesale রিসেলার wallet থেকে কাটে, ISP-র আয় শুধু wholesale; ক্রেডিট সীমা, নিজের কাস্টমার, রেট, active রিসেলার যাচাই; উল্টানো (void) সম্ভব; `ResellerFundsLow` ইভেন্ট
+  - [x] Test: `ResellerTest` (৬টি)
+  - [x] **রিসেলার পোর্টাল (`/reseller`)**: রিসেলারের নিজস্ব লগইন (staff role ছাড়া; `reseller_users` টেবিলই একমাত্র দরজা), owner/staff দুই ধরন — owner: wallet, টপ-আপ অনুরোধ, রিচার্জ; staff: শুধু দেখা ও রিচার্জ। লগইনের পর সরাসরি পোর্টালে; `/admin/*` 403। ISP স্টাফ আগের পাতায় লগইন তৈরি/বন্ধ/পাসওয়ার্ড-রিসেট করে। রিসেলার টপ-আপ চাইলে কোন অ্যাকাউন্টে টাকা এসেছে তা স্টাফ অনুমোদনের সময় বাছে। Test: `ResellerPortalTest` (৭টি); ডেমোতে ব্রাউজারে যাচাই
+  - [x] **রিসেলারের নিজের কাস্টমার ও suspend**: ISP প্রতি রিসেলারে `can_create_customer` / `can_suspend` চালু করে (ডিফল্ট বন্ধ)। রিসেলার শুধু নিজের রেট-থাকা প্যাকেজে কাস্টমার+লাইন নিবন্ধন করে; লাইন `pending` থাকে, ISP ইনস্টলের পর চালু করে। suspend/unsuspend আলাদা hold (`reseller_suspend`) — ISP-র নিজের block রিসেলার তুলতে পারে না, রিচার্জেও suspend ওঠে না। Test: `ResellerPortalTest` (এখন ৯টি); ডেমোতে ব্রাউজারে যাচাই
+  - [ ] **বাকি:** রিসেলারের কাস্টমার সম্পাদনা, প্যাকেজ বদল, নিজের দাম ঠিক, SMS, ব্র্যান্ডিং, রিপোর্ট, sub-reseller লগইন (SR), `reseller.can_*` সেটিংস, রিসেলার লগইনে 2FA/লকআউট নীতি আলাদা করা, পোস্টপেইড ইনভয়েসে রিসেলার (চ্যানেল A/B, margin পোস্টিং, `deduct_on=invoice`), VAT-যুক্ত প্যাকেজে রিসেলার রিচার্জ (হিসাবরক্ষকের সিদ্ধান্ত, ব্লকার #২৬ — এখন সরাসরি প্রত্যাখ্যান), `wholesale_prepaid`/`isp_direct` মোড, কমিশন (`reseller_commissions`), wallet adjust, low-balance নীতি (`block_new`/`suspend_customers`), sub-reseller, রিসেলার-ভিত্তিক settings UI
 - [ ] Collector অ্যাপ (অফলাইন-first, settlement)
 - [ ] Technician অ্যাপ (মৌলিক)
 - [ ] Maker-checker UI, role limits UI, access-review

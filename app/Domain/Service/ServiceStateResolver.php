@@ -23,7 +23,7 @@ final class ServiceStateResolver
     /** Hold reasons the billing engine owns; staff cannot remove them by hand (use promise, exemption or a discount). */
     public const BILLING_REASONS = ['billing_overdue', 'validity_expired'];
 
-    public const REASONS = ['billing_overdue', 'validity_expired', 'reseller_funds', 'kyc_pending', 'manual_admin', 'abuse_legal', 'fraud_hold', 'customer_pause', 'migration_hold'];
+    public const REASONS = ['billing_overdue', 'validity_expired', 'reseller_funds', 'kyc_pending', 'manual_admin', 'abuse_legal', 'fraud_hold', 'customer_pause', 'migration_hold', 'reseller_suspend'];
 
     private const RANK = [self::FULL => 0, self::RESTRICTED => 1, self::DISABLED => 2];
 

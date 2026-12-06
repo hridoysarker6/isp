@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Auth\TenantUser;
+use App\Domain\Reseller\ResellerPortal;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -12,8 +15,12 @@ use Psr\Clock\ClockInterface;
 
 class DashboardController extends Controller
 {
-    public function __invoke(ClockInterface $clock): Response
+    public function __invoke(Request $request, ClockInterface $clock, ResellerPortal $portal): Response|RedirectResponse
     {
+        if ($portal->membership((int) $request->user()?->getAuthIdentifier()) !== null) {
+            return redirect()->route('reseller.portal');
+        }
+
         $db = DB::connection('tenant');
 
         return Inertia::render('Dashboard', [

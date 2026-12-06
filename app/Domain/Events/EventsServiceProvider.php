@@ -24,6 +24,7 @@ final class EventsServiceProvider extends ServiceProvider
             $catalog->register('RefundIssued', ['payment_id' => 'int', 'amount_minor' => 'int']);
             $catalog->register('RechargeApplied', ['connection_id' => 'int', 'period_end' => 'string', 'total_minor' => 'int']);
             $catalog->register('ConnectionTerminated', ['connection_id' => 'int']);
+            $catalog->register('ResellerFundsLow', ['reseller_id' => 'int', 'balance_minor' => 'int']);
         });
     }
 
