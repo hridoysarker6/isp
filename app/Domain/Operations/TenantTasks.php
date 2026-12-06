@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Operations;
 
+use App\Domain\Billing\BillingVerifier;
+use App\Domain\Billing\InvoiceService;
 use App\Domain\Ledger\LedgerVerifier;
 use App\Domain\Network\NetworkCommands;
 use App\Domain\Network\Reconciler;
@@ -11,6 +13,8 @@ use App\Domain\Network\SessionMonitor;
 use App\Domain\Permissions\ApprovalService;
 use App\Domain\Permissions\AuditLogger;
 use App\Domain\Settings\SettingsResolver;
+use App\Domain\Sms\Messaging;
+use App\Domain\Sms\Reminders;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -22,7 +26,8 @@ use Psr\Clock\ClockInterface;
  */
 final class TenantTasks
 {
-    public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune', 'network.dispatch', 'network.sessions', 'network.reconcile'];
+    public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune', 'network.dispatch', 'network.sessions', 'network.reconcile',
+        'billing.invoices', 'billing.latefees', 'billing.recognize', 'sms.deliver', 'sms.reminders'];
 
     public function __construct(
         private readonly ApprovalService $approvals,
@@ -33,6 +38,10 @@ final class TenantTasks
         private readonly NetworkCommands $network,
         private readonly SessionMonitor $sessions,
         private readonly Reconciler $reconciler,
+        private readonly InvoiceService $invoices,
+        private readonly Messaging $sms,
+        private readonly Reminders $reminders,
+        private readonly BillingVerifier $billing,
     ) {}
 
     /** @return array<string, int> what the task did, for logs and tests */
@@ -46,6 +55,11 @@ final class TenantTasks
             'network.dispatch' => $this->network->runDue(),
             'network.sessions' => ['routers' => count($this->sessions->pollAll())],
             'network.reconcile' => ['routers' => count($this->reconciler->runAll())],
+            'billing.invoices' => $this->invoices->generateAll(),
+            'billing.latefees' => ['created' => $this->invoices->applyLateFees()],
+            'billing.recognize' => ['recognized' => $this->invoices->recognizeRevenue()],
+            'sms.deliver' => $this->sms->deliver(),
+            'sms.reminders' => $this->reminders->run(),
             default => throw new InvalidArgumentException("Unknown tenant task {$task}."),
         };
     }
@@ -54,7 +68,7 @@ final class TenantTasks
     private function verifyLedger(): array
     {
         $unbalanced = count($this->ledger->unbalancedJournals());
-        $mismatch = count($this->ledger->partyBalanceMismatches());
+        $mismatch = count($this->ledger->partyBalanceMismatches()) + count($this->billing->problems());
         if ($unbalanced > 0 || $mismatch > 0) {
             // money does not add up: this must reach a human, not sit in a table
             Log::critical('ledger.verify failed', ['unbalanced_journals' => $unbalanced, 'party_balance_mismatches' => $mismatch]);

@@ -56,20 +56,20 @@
 - [x] নেটওয়ার্ক UI (routers, router detail, IP log; online-sessions আলাদা পেজ নেই)
 
 ## Phase 4: Billing, Payments, SMS
-- [ ] সাইকেল/proration/VAT/রাউন্ডিং
-- [ ] ইনভয়েস-ভিত্তিক বিলিং, credit note, void, write-off, ছাড়
-- [ ] আয় স্বীকৃতি জব
-- [ ] কর: VAT, উৎসে কর কর্তন
-- [ ] Recharge মডেল
-- [ ] `PaymentService::receive`, reversal, refund
-- [ ] `money_accounts`, কাউন্টার teller session, রসিদ
-- [ ] `incoming_payments`, MatchingEngine, unmatched কিউ
-- [ ] SMS-forward অ্যাপ, parser (bKash/Nagad), ব্যালান্স-চেইন
-- [ ] স্টেটমেন্ট CSV reconcile
-- [ ] SMS সিস্টেম (gateway, টেমপ্লেট বাংলা, outbox, ক্রেডিট)
-- [ ] Billing conversion, reminder সময়সূচি
-- [ ] বিলিং/পেমেন্ট UI
-- [ ] Income/Expense/Statement রিপোর্ট
+- [x] সাইকেল/proration/VAT/রাউন্ডিং (calendar/anniversary/custom_day, ৪ proration মেথড, VAT exclusive/inclusive, none/১/৫/up রাউন্ডিং; consolidated মোড বাকি, এখন per_connection)
+- [x] ইনভয়েস-ভিত্তিক বিলিং, credit note, void, write-off, ছাড় (write-off-এর পরে আদায়সহ; late fee আলাদা ইনভয়েস; ছাড়ের জন্য সার্ভিস আছে, আলাদা UI নেই)
+- [x] আয় স্বীকৃতি জব (revenue_schedule, UNEARNED → REVENUE; `billing.recognize` দৈনিক)
+- [x] কর: VAT, উৎসে কর কর্তন (AIT/VDS পেমেন্টে; সার্টিফিকেট verify/reject UI ও VDS সমন্বয় বাকি)
+- [x] Recharge মডেল (উদাহরণ ৮–১৩ পরীক্ষিত; EvaluateExpiry/hold Phase 5)
+- [x] `PaymentService::receive`, reversal, refund (idempotent, partial/overpay নীতি, target connection; রিসেলার wholesale/margin পোস্টিং Phase 6)
+- [x] `money_accounts`, কাউন্টার teller session, রসিদ (collector settlement বাকি)
+- [x] `incoming_payments`, MatchingEngine, unmatched কিউ
+- [x] SMS-forward অ্যাপ, parser (bKash/Nagad), ব্যালান্স-চেইন (সার্ভার দিক ও `POST /api/v1/sms-forward`; Android অ্যাপ নিজে বাকি; HMAC স্বাক্ষর বাকি, এখন শুধু ডিভাইস টোকেন)
+- [x] স্টেটমেন্ট CSV reconcile
+- [x] SMS সিস্টেম (gateway interface, বাংলা টেমপ্লেট, outbox, ক্রেডিট; আসল gateway অ্যাডাপ্টার নেই, ডিফল্ট NullGateway; ক্রেডিট tenant-লোকাল, central বিক্রি পরে)
+- [x] Billing conversion, reminder সময়সূচি (conversion সার্ভিস + টেস্ট, UI নেই)
+- [x] বিলিং/পেমেন্ট UI (ইনভয়েস, পেমেন্ট, unmatched, SMS, রিপোর্ট)
+- [x] Income/Statement রিপোর্ট (Expense রিপোর্ট বাকি: expenses মডিউল এখনো নেই)
 
 ## Phase 5: Service Automation
 - [ ] `connection_holds`, ServiceStateResolver, reevaluate

@@ -4,7 +4,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGroup } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Building2, Contact, FileUp, KeyRound, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
+import { BarChart3, Building2, Contact, FileText, FileUp, Inbox, KeyRound, MessageSquare, Wallet, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 // Modules appear here as they are built; every item must point at a real page.
@@ -13,6 +13,16 @@ const groups: NavGroup[] = [
     {
         label: 'Customers',
         items: [{ title: 'Customers', href: '/customers', icon: Contact, permission: 'customers.view' }],
+    },
+    {
+        label: 'Billing',
+        items: [
+            { title: 'Invoices', href: '/admin/billing', icon: FileText, permission: 'invoices.view' },
+            { title: 'Payments', href: '/admin/payments', icon: Wallet, permission: 'payments.view' },
+            { title: 'Unmatched payments', href: '/admin/unmatched', icon: Inbox, permission: 'unmatched.view' },
+            { title: 'SMS', href: '/admin/sms', icon: MessageSquare, permission: 'sms.logs.view' },
+            { title: 'Reports', href: '/admin/reports', icon: BarChart3, permission: 'reports.financial' },
+        ],
     },
     {
         label: 'Administration',

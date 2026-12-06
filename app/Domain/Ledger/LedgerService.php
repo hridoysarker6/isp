@@ -82,6 +82,12 @@ final class LedgerService
         ));
     }
 
+    /** Same as reverse(), for callers that only hold the journal id. @return int the reversal journal id */
+    public function reverseById(int $journalId, string $idempotencyKey, ?string $memo = null, ?int $createdBy = null): int
+    {
+        return $this->reverse(Journal::query()->findOrFail($journalId), $idempotencyKey, $memo, $createdBy)->id;
+    }
+
     private function findByKey(JournalData $data): ?Journal
     {
         $existing = Journal::query()->where('idempotency_key', $data->idempotencyKey)->first();

@@ -20,6 +20,7 @@ final class EventsServiceProvider extends ServiceProvider
             $catalog->register('CustomerCreated', ['customer_id' => 'int', 'reseller_id' => 'int?', 'pop_id' => 'int?']);
             $catalog->register('InvoiceIssued', ['invoice_id' => 'int', 'customer_id' => 'int', 'total_minor' => 'int', 'due_date' => 'string', 'wallet_applied_minor' => 'int']);
             $catalog->register('PaymentReversed', ['payment_id' => 'int']);
+            $catalog->register('PaymentCompleted', ['payment_id' => 'int', 'customer_id' => 'int', 'amount_minor' => 'int', 'wallet_minor' => 'int']);
             $catalog->register('RefundIssued', ['payment_id' => 'int', 'amount_minor' => 'int']);
             $catalog->register('RechargeApplied', ['connection_id' => 'int', 'period_end' => 'string', 'total_minor' => 'int']);
             $catalog->register('ConnectionTerminated', ['connection_id' => 'int']);
