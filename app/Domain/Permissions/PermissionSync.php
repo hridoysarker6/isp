@@ -13,12 +13,13 @@ use Psr\Clock\ClockInterface;
  */
 final class PermissionSync
 {
-    public function __construct(private readonly ClockInterface $clock) {}
+    public function __construct(private readonly ClockInterface $clock, private readonly PermissionResolver $resolver) {}
 
     public function sync(): void
     {
         $db = DB::connection('tenant');
-        $db->transaction(function () use ($db): void {
+        $roleIds = [];
+        $db->transaction(function () use ($db, &$roleIds): void {
             $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
             $ids = [];
             foreach (PermissionMatrix::ROLES as $code) {
@@ -30,6 +31,7 @@ final class PermissionSync
                 $ids[$code] = (int) $db->table('roles')->where('code', $code)->value('id');
             }
 
+            $roleIds = array_values($ids);
             $rows = [];
             foreach (PermissionMatrix::permissions() as $permission) {
                 foreach (PermissionMatrix::grades($permission) as $role => $grade) {
@@ -53,5 +55,9 @@ final class PermissionSync
                 }
             }
         });
+        // people already signed in hold a cached copy of their rights; a new permission must show up for them too
+        foreach ($roleIds as $id) {
+            $this->resolver->forgetRole($id);
+        }
     }
 }

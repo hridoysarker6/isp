@@ -46,7 +46,7 @@ class PortalController extends Controller
         $r = $this->portal->createCustomer($this->member($request), ['name' => $d['name'], 'phone' => $d['phone'], 'address' => $d['address'] ?? null, 'package_id' => (int) $d['package_id'],
             'pppoe_username' => $d['pppoe_username'], 'pppoe_password' => $d['pppoe_password']]);
 
-        return back()->with('status', 'Customer '.$r['code'].' signed up. The ISP will switch the line on after the install.');
+        return back()->with('status', __('Customer :code signed up. The ISP will switch the line on after the install.', ['code' => $r['code']]));
     }
 
     public function suspend(Request $request, int $connection): RedirectResponse

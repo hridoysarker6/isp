@@ -59,7 +59,7 @@ const cards = [
                         <li v-for="(r, i) in recent" :key="i" class="flex items-center justify-between py-2 text-sm">
                             <span class="font-mono">{{ r.action }}</span>
                             <span class="flex items-center gap-3">
-                                <Badge :variant="r.result === 'allowed' ? 'secondary' : 'destructive'">{{ r.result }}</Badge>
+                                <Badge :variant="r.result === 'allowed' ? 'secondary' : 'destructive'">{{ t(String(r.result)) }}</Badge>
                                 <span class="text-muted-foreground">{{ dateTime(r.at) }}</span>
                             </span>
                         </li>

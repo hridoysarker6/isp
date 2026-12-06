@@ -26,7 +26,7 @@ const m = useForm({ router_id: '' as number | '', private_ip: '', public_ip: '',
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="IP log" />
+        <Head :title="t('IP log')" />
         <div class="space-y-6 p-4">
             <InputError :message="errors.user || errors.permission" />
             <p v-if="errors.step_up" class="rounded-md border p-3 text-sm">{{ t('This needs a fresh password check. Confirm your password on the Staff page, then try again.') }}</p>

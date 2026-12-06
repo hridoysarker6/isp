@@ -78,7 +78,7 @@ const reasonText = (s: Record<string, number>) => Object.entries(s).map(([k, v])
                     <p v-if="!overview.runs.length" class="p-4 text-sm text-muted-foreground">{{ t('No run yet. The first one is at 10:00.') }}</p>
                     <div v-for="r in overview.runs" :key="r.id" class="space-y-2 border-b p-3 text-sm last:border-0">
                         <div class="flex flex-wrap items-center gap-2">
-                            <Badge :variant="tone(r.status)">{{ r.status }}</Badge><span class="font-medium">{{ r.kind }}</span>
+                            <Badge :variant="tone(r.status)">{{ t(String(r.status)) }}</Badge><span class="font-medium">{{ t(String(r.kind)) }}</span>
                             <span class="text-muted-foreground">{{ r.started_at }}</span>
                             <span>{{ t('Candidates') }}: {{ n(r.candidates) }} · {{ t('Limited') }}: {{ n(r.executed) }}</span>
                             <span v-if="Object.keys(r.skipped).length" class="text-muted-foreground">{{ reasonText(r.skipped) }}</span>

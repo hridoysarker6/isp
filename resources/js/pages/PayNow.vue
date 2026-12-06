@@ -35,7 +35,7 @@ const send = () => form.post(props.pay.claim_url, { preserveScroll: true, onSucc
             </div>
             <div v-if="pay.accounts.length" class="space-y-1">
                 <p class="font-medium">{{ t('Send the money to') }}</p>
-                <p v-for="a in pay.accounts" :key="a.name + a.number">{{ a.kind }} — {{ a.number ?? a.name }}</p>
+                <p v-for="a in pay.accounts" :key="a.name + a.number">{{ t(String(a.kind)) }} — {{ a.number ?? a.name }}</p>
                 <p class="text-muted-foreground">{{ t('Your line switches on within a minute or two after we see the payment. If not, restart your router.') }}</p>
             </div>
             <form class="space-y-2" @submit.prevent="send">

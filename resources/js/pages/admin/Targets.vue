@@ -33,7 +33,7 @@ const val = (p: Plan) => (p.type === 'percent' ? `${n(p.value)}%` : `৳${n(Math
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Targets" />
+        <Head :title="t('Targets')" />
         <div class="space-y-6 p-4">
             <InputError :message="errors.user" />
             <Card>
@@ -47,7 +47,7 @@ const val = (p: Plan) => (p.type === 'percent' ? `${n(p.value)}%` : `৳${n(Math
                     </div>
                     <form class="flex flex-wrap items-end gap-2 border-t pt-4" @submit.prevent="saveTarget">
                         <select v-model="target.branch_id" :class="sel"><option :value="0">{{ t('Whole ISP') }}</option><option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option></select>
-                        <select v-model="target.metric" :class="sel"><option v-for="m in metrics" :key="m" :value="m">{{ m }}</option></select>
+                        <select v-model="target.metric" :class="sel"><option v-for="m in metrics" :key="m" :value="m">{{ t(m) }}</option></select>
                         <Input v-model.number="target.value" class="w-32" type="number" min="0" />
                         <Button size="sm" :disabled="target.processing">{{ t('Save target') }}</Button>
                     </form>

@@ -35,7 +35,7 @@ final class Discovery
             $profiles = $this->driver->profiles($target);
             $pools = $this->driver->pools($target);
         } catch (RouterUnreachable $e) {
-            throw new PermissionException('Could not read the router: '.$e->getMessage());
+            throw new PermissionException(__('Could not read the router: :why', ['why' => $e->getMessage()]));
         }
         $db = DB::connection('tenant');
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');

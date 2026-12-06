@@ -38,7 +38,7 @@ final class Snapshots
         try {
             $content = ['secrets' => $this->driver->secrets($target), 'profiles' => $this->driver->profiles($target), 'pools' => $this->driver->pools($target)];
         } catch (RouterUnreachable $e) {
-            throw new PermissionException('Could not read the router: '.$e->getMessage());
+            throw new PermissionException(__('Could not read the router: :why', ['why' => $e->getMessage()]));
         }
         $id = (int) DB::connection('tenant')->table('router_snapshots')->insertGetId([
             'router_id' => $routerId, 'kind' => $kind, 'content' => $this->cipher->encrypt(json_encode($content, JSON_THROW_ON_ERROR)),
@@ -69,7 +69,7 @@ final class Snapshots
         try {
             $now = collect($this->driver->secrets($this->routers->target($this->routers->find($routerId))))->keyBy('name');
         } catch (RouterUnreachable $e) {
-            throw new PermissionException('Could not read the router: '.$e->getMessage());
+            throw new PermissionException(__('Could not read the router: :why', ['why' => $e->getMessage()]));
         }
 
         $run = hrtime(true);

@@ -43,7 +43,7 @@ const tone = (s: string) => (s === 'active' ? 'default' : s === 'blocked' ? 'des
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Customers" />
+        <Head :title="t('Customers')" />
         <div class="space-y-6 p-4">
             <p v-if="errors.step_up" class="rounded-md border p-3 text-sm">
                 {{ t('Exporting needs a fresh password check. Confirm your password on the Staff page, then try again.') }}
@@ -53,7 +53,7 @@ const tone = (s: string) => (s === 'active' ? 'default' : s === 'blocked' ? 'des
                     <Input v-model="q" class="max-w-sm" :placeholder="t('Name, phone, ID or PPPoE username')" />
                     <select v-model="status" :class="sel" @change="search">
                         <option value="">{{ t('All statuses') }}</option>
-                        <option v-for="s in ['new', 'active', 'left', 'blocked']" :key="s" :value="s">{{ s }}</option>
+                        <option v-for="s in ['new', 'active', 'left', 'blocked']" :key="s" :value="s">{{ t(s) }}</option>
                     </select>
                     <Button type="submit" variant="outline">{{ t('Search') }}</Button>
                 </form>
@@ -107,7 +107,7 @@ const tone = (s: string) => (s === 'active' ? 'default' : s === 'blocked' ? 'des
                                 <td class="p-3">{{ c.name }}</td>
                                 <td class="p-3">{{ c.phone }}</td>
                                 <td class="p-3">{{ c.area }}</td>
-                                <td class="p-3"><Badge :variant="tone(c.status)">{{ c.status }}</Badge></td>
+                                <td class="p-3"><Badge :variant="tone(c.status)">{{ t(String(c.status)) }}</Badge></td>
                             </tr>
                         </tbody>
                     </table>

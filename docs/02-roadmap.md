@@ -48,7 +48,7 @@
 - [ ] SMS forwarder অ্যাপ বিতরণ পথ (APK/বিকল্প) সিদ্ধান্ত; ISP-দের আসল ফোনে sideload ও SMS অনুমতি পরীক্ষা
 - [ ] **রাউটার-সংযোগ জরিপ:** পাইলট ও ইন্টারভিউ করা ISP-দের RouterOS সংস্করণ (v6/v7), পাবলিক IP আছে কি, NAT মোড, VPN tunnel বসানোয় সম্মতি (ফর্ম, শুধু-পড়া কমান্ড ও সিদ্ধান্ত নিয়ম: 15 ডক §গ.১)
 - [ ] **Pilot parity subset:** পাইলট ISP legacy-তে আসলে কোন মডিউল ব্যবহার করে (Complain, Stock, OLT, Employee, অনলাইন gateway…), কোনগুলো P6-এ লাগবে, কোনগুলো legacy-তে সমান্তরালে চলবে (লিখিত সম্মতি; তালিকা: 15 ডক §গ.২); সাথে নমুনা সংগ্রহ (15 ডক §গ.৩: সময়সহ পেমেন্ট, BTRC রিপোর্টের কপি, ইনভয়েস ও VAT অবস্থা)
-- [ ] Collector-এর রসিদ: Bluetooth থার্মাল প্রিন্টার লাগে কি না (PWA বনাম native সিদ্ধান্তে প্রভাব)
+- [x] Collector-এর রসিদ: Bluetooth থার্মাল প্রিন্টার লাগে কি না (PWA বনাম native সিদ্ধান্তে প্রভাব) → **সিদ্ধান্ত (২০২৬-১২-০৬): কাগজের রসিদ লাগবে না, তাই Collector অ্যাপ PWA (এই Laravel অ্যাপেই); native/Flutter শুধু SMS forwarder-এ।**
 - [ ] Walled garden বাস্তব CPE/ব্রাউজারে পরীক্ষা পরিকল্পনা
 - [x] প্রযুক্তি সিদ্ধান্ত: Admin UI Inertia + Vue 3 ([ADR-0001](adr/0001-admin-ui-inertia-vue.md)), tenancy নিজস্ব লেয়ার ([ADR-0002](adr/0002-own-tenancy-layer.md)), dev পরিবেশ Windows + jojo server ও Linux CI ([ADR-0003](adr/0003-dev-environment.md)), usage ডেটা MySQL-এ শুরু (#১২)
 - [ ] প্রযুক্তি সিদ্ধান্ত বাকি: মোবাইল (Flutter/PWA, #৪)

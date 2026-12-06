@@ -21,7 +21,7 @@ const upload = () => form.post(route('admin.imports.upload'), { forceFormData: t
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Import customers" />
+        <Head :title="t('Import customers')" />
         <div class="space-y-6 p-4">
             <Card>
                 <CardHeader><CardTitle class="text-base">{{ t('Upload a file') }}</CardTitle></CardHeader>
@@ -42,7 +42,7 @@ const upload = () => form.post(route('admin.imports.upload'), { forceFormData: t
                     <Link v-for="b in batches" :key="b.id" :href="route('admin.imports.show', { batch: b.id })" class="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm hover:bg-muted/50">
                         <span class="font-medium">{{ b.filename }}</span>
                         <Badge variant="secondary">{{ n(b.row_count) }} {{ t('rows') }}</Badge>
-                        <Badge>{{ b.status }}</Badge>
+                        <Badge>{{ t(String(b.status)) }}</Badge>
                         <span class="ml-auto text-muted-foreground">{{ dateTime(b.created_at) }}</span>
                     </Link>
                 </CardContent>

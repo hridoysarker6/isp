@@ -45,7 +45,7 @@ const writeOff = (i: Invoice) => { const reason = ask(t('Reason for writing off'
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Invoices" />
+        <Head :title="t('Invoices')" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
             <InputError :message="errors.user" />
@@ -68,7 +68,7 @@ const writeOff = (i: Invoice) => { const reason = ask(t('Reason for writing off'
                 <CardContent class="p-0">
                     <form class="flex flex-wrap items-center gap-2 p-3" @submit.prevent="search">
                         <Input v-model="find.q" class="w-64" :placeholder="t('Invoice no, customer code or name')" />
-                        <select v-model="find.status" :class="sel"><option value="">{{ t('Any status') }}</option><option v-for="s in ['issued', 'partial', 'paid', 'void', 'written_off']" :key="s" :value="s">{{ s }}</option></select>
+                        <select v-model="find.status" :class="sel"><option value="">{{ t('Any status') }}</option><option v-for="s in ['issued', 'partial', 'paid', 'void', 'written_off']" :key="s" :value="s">{{ t(s) }}</option></select>
                         <Button size="sm" variant="outline">{{ t('Search') }}</Button>
                     </form>
                     <p v-if="!invoices.length" class="p-4 text-sm text-muted-foreground">{{ t('No invoices yet.') }}</p>
@@ -78,12 +78,12 @@ const writeOff = (i: Invoice) => { const reason = ask(t('Reason for writing off'
                         </thead>
                         <tbody>
                             <tr v-for="i in invoices" :key="i.id" class="border-b last:border-0">
-                                <td class="p-3 font-mono text-xs">{{ i.invoice_no }}<div class="text-muted-foreground">{{ i.type }}</div></td>
+                                <td class="p-3 font-mono text-xs">{{ i.invoice_no }}<div class="text-muted-foreground">{{ t(String(i.type)) }}</div></td>
                                 <td class="p-3">{{ i.customer_name }}<div class="text-xs text-muted-foreground">{{ i.customer_code }}</div></td>
                                 <td class="p-3">{{ i.due_date }}</td>
                                 <td class="p-3 text-right">{{ taka(i.total_minor) }}<div v-if="i.vat_minor" class="text-xs text-muted-foreground">VAT {{ taka(i.vat_minor) }}</div></td>
                                 <td class="p-3 text-right">{{ taka(i.outstanding_minor) }}</td>
-                                <td class="p-3"><Badge :variant="tone(i.status)">{{ i.status }}</Badge></td>
+                                <td class="p-3"><Badge :variant="tone(i.status)">{{ t(String(i.status)) }}</Badge></td>
                                 <td class="space-x-1 p-3 text-right">
                                     <Button v-if="i.outstanding_minor > 0 && ['issued', 'partial'].includes(i.status)" size="sm" variant="ghost" @click="credit(i)">{{ t('Credit') }}</Button>
                                     <Button v-if="['issued', 'partial', 'paid'].includes(i.status)" size="sm" variant="ghost" @click="voidIt(i)">{{ t('Void') }}</Button>

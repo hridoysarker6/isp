@@ -26,7 +26,7 @@ const labels: Record<string, string> = {
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Reports" />
+        <Head :title="t('Reports')" />
         <div class="space-y-6 p-4">
             <form class="flex flex-wrap items-end gap-2" @submit.prevent="go">
                 <div class="grid gap-1"><Label>{{ t('From') }}</Label><Input v-model="f.from" type="date" /></div>
@@ -45,7 +45,7 @@ const labels: Record<string, string> = {
                     <h3 class="mt-4 text-sm font-medium">{{ t('Collected') }}</h3>
                     <p v-if="!income.collected.length" class="text-sm text-muted-foreground">{{ t('No payments in this period.') }}</p>
                     <table v-else class="w-full text-sm"><tbody>
-                        <tr v-for="c in income.collected" :key="c.method + c.account" class="border-b last:border-0"><td class="p-2">{{ c.account }} <span class="text-xs text-muted-foreground">{{ c.method }}</span></td><td class="p-2">{{ n(c.count) }}</td><td class="p-2 text-right">{{ taka(c.amount_minor) }}</td></tr>
+                        <tr v-for="c in income.collected" :key="c.method + c.account" class="border-b last:border-0"><td class="p-2">{{ c.account }} <span class="text-xs text-muted-foreground">{{ t(String(c.method)) }}</span></td><td class="p-2">{{ n(c.count) }}</td><td class="p-2 text-right">{{ taka(c.amount_minor) }}</td></tr>
                     </tbody></table>
                 </CardContent>
             </Card>

@@ -39,13 +39,13 @@ const money = (key: string, v: number) => (key.endsWith('_minor') ? `৳${n(Math
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Roles" />
+        <Head :title="t('Roles')" />
         <div class="grid gap-6 p-4 lg:grid-cols-[18rem_1fr]">
             <Card>
                 <CardHeader><CardTitle class="text-base">{{ t('Roles') }}</CardTitle></CardHeader>
                 <CardContent class="space-y-1">
                     <Link v-for="r in roles" :key="r.code" :href="route('admin.roles', { role: r.code })" class="flex items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-muted" :class="role?.code === r.code ? 'bg-muted font-medium' : ''">
-                        <span>{{ r.name }}<Badge v-if="!r.is_system" variant="outline" class="ml-2">{{ t('custom') }}</Badge></span>
+                        <span>{{ t(r.name) }}<Badge v-if="!r.is_system" variant="outline" class="ml-2">{{ t('custom') }}</Badge></span>
                         <span class="text-xs text-muted-foreground">{{ n(r.users) }} {{ t('users') }}</span>
                     </Link>
                 </CardContent>
@@ -54,7 +54,7 @@ const money = (key: string, v: number) => (key.endsWith('_minor') ? `৳${n(Math
             <div v-if="role" class="space-y-6">
                 <InputError :message="errors.user || errors.role" />
                 <Card>
-                    <CardHeader><CardTitle class="text-base">{{ role.name }}</CardTitle></CardHeader>
+                    <CardHeader><CardTitle class="text-base">{{ t(role.name) }}</CardTitle></CardHeader>
                     <CardContent class="space-y-3">
                         <p v-if="role.is_system" class="text-sm text-muted-foreground">{{ t('System roles are fixed templates. Copy one to make your own and change its rights.') }}</p>
                         <form class="flex flex-wrap items-end gap-2" @submit.prevent="doClone">

@@ -132,13 +132,13 @@ const low = computed(() => props.reseller.low_balance_minor > 0 && props.balance
                     <p class="text-sm text-muted-foreground">{{ t('The reseller\'s own people sign in at the same address as staff and land on their own screen. They never see anything else of the ISP.') }}</p>
                     <ul class="divide-y text-sm">
                         <li v-for="u in logins" :key="u.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
-                            <span>{{ u.name }} <span class="text-muted-foreground">{{ u.email }}</span> <Badge variant="secondary">{{ u.role }}</Badge> <Badge v-if="u.status !== 'active'" variant="destructive">{{ u.status }}</Badge></span>
+                            <span>{{ u.name }} <span class="text-muted-foreground">{{ u.email }}</span> <Badge variant="secondary">{{ u.role }}</Badge> <Badge v-if="u.status !== 'active'" variant="destructive">{{ t(String(u.status)) }}</Badge></span>
                             <span class="flex gap-1"><Button size="sm" variant="outline" @click="setLogin(u.id, u.status !== 'active')">{{ u.status === 'active' ? t('Disable') : t('Enable') }}</Button><Button size="sm" variant="ghost" @click="resetLogin(u.id)">{{ t('Reset password') }}</Button></span>
                         </li>
                     </ul>
                     <form class="grid gap-2 md:grid-cols-5" @submit.prevent="addLogin">
                         <Input v-model="login.name" :placeholder="t('Name')" required /><Input v-model="login.email" type="email" :placeholder="t('Email')" required />
-                        <select v-model="login.role" class="rounded-md border bg-background px-2 text-sm"><option value="owner">owner</option><option value="staff">staff</option></select>
+                        <select v-model="login.role" class="rounded-md border bg-background px-2 text-sm"><option value="owner">{{ t('owner') }}</option><option value="staff">{{ t('staff') }}</option></select>
                         <Input v-model="login.password" type="password" autocomplete="new-password" :placeholder="t('Temporary password (12+)')" required /><Button size="sm">{{ t('Add login') }}</Button>
                     </form>
                     <InputError :message="login.errors.email || login.errors.password || login.errors.name" />
@@ -150,7 +150,7 @@ const low = computed(() => props.reseller.low_balance_minor > 0 && props.balance
                     <CardContent class="space-y-3">
                         <form class="grid gap-2 md:grid-cols-3" @submit.prevent="doTopup">
                             <Input v-model="topup.amount_taka" inputmode="decimal" :placeholder="t('Amount (৳)')" required />
-                            <select v-model="topup.method" class="rounded-md border bg-background px-2 text-sm"><option v-for="m in ['cash', 'bkash', 'nagad', 'rocket', 'bank', 'card']" :key="m" :value="m">{{ m }}</option></select>
+                            <select v-model="topup.method" class="rounded-md border bg-background px-2 text-sm"><option v-for="m in ['cash', 'bkash', 'nagad', 'rocket', 'bank', 'card']" :key="m" :value="m">{{ t(m) }}</option></select>
                             <select v-model="topup.money_account_id" class="rounded-md border bg-background px-2 text-sm"><option v-for="a in money_accounts" :key="a.id" :value="a.id">{{ a.name }}</option></select>
                             <Input v-model="topup.trx_id" :placeholder="t('Transaction ID')" class="md:col-span-2" /><Button size="sm">{{ t('Record top-up') }}</Button>
                         </form>
@@ -159,7 +159,7 @@ const low = computed(() => props.reseller.low_balance_minor > 0 && props.balance
                         <p v-if="!topups.length" class="text-sm text-muted-foreground">{{ t('No top-ups yet.') }}</p>
                         <ul class="divide-y text-sm">
                             <li v-for="u in topups" :key="u.id" class="flex items-center justify-between gap-2 py-2">
-                                <span><span class="font-mono">{{ money(u.amount_minor) }}</span> · {{ u.method }}<span v-if="u.trx_id" class="text-muted-foreground"> · {{ u.trx_id }}</span><span v-if="u.source === 'reseller'" class="ml-1 rounded bg-muted px-1 text-xs">{{ t('asked by the reseller') }}</span><br /><span class="text-xs text-muted-foreground">{{ u.created_at }}</span></span>
+                                <span><span class="font-mono">{{ money(u.amount_minor) }}</span> · {{ t(String(u.method)) }}<span v-if="u.trx_id" class="text-muted-foreground"> · {{ u.trx_id }}</span><span v-if="u.source === 'reseller'" class="ml-1 rounded bg-muted px-1 text-xs">{{ t('asked by the reseller') }}</span><br /><span class="text-xs text-muted-foreground">{{ u.created_at }}</span></span>
                                 <span v-if="u.status === 'pending'" class="flex gap-1"><Button size="sm" @click="decide('admin.resellers.topup.approve', u.id)">{{ t('Approve') }}</Button><Button size="sm" variant="outline" @click="decide('admin.resellers.topup.reject', u.id)">{{ t('Reject') }}</Button></span>
                                 <Badge v-else :variant="u.status === 'approved' ? 'secondary' : 'destructive'">{{ t(u.status) }}</Badge>
                             </li>
@@ -173,7 +173,7 @@ const low = computed(() => props.reseller.low_balance_minor > 0 && props.balance
                         <p v-if="!statement.length" class="text-sm text-muted-foreground">{{ t('Nothing yet.') }}</p>
                         <table v-else class="w-full text-sm">
                             <thead class="text-left text-muted-foreground"><tr class="border-b"><th class="py-1">{{ t('When') }}</th><th>{{ t('What') }}</th><th class="text-right">{{ t('Amount') }}</th><th class="text-right">{{ t('Balance') }}</th></tr></thead>
-                            <tbody><tr v-for="l in statement" :key="l.journal_id" class="border-b last:border-0"><td class="py-1 text-xs">{{ l.at.slice(0, 16).replace('T', ' ') }}</td><td>{{ l.type }}</td><td class="text-right font-mono" :class="l.delta_minor < 0 ? 'text-destructive' : 'text-green-600'">{{ l.delta_minor < 0 ? '−' : '+' }}{{ money(Math.abs(l.delta_minor)) }}</td><td class="text-right font-mono">{{ money(l.balance_minor) }}</td></tr></tbody>
+                            <tbody><tr v-for="l in statement" :key="l.journal_id" class="border-b last:border-0"><td class="py-1 text-xs">{{ l.at.slice(0, 16).replace('T', ' ') }}</td><td>{{ t(String(l.type)) }}</td><td class="text-right font-mono" :class="l.delta_minor < 0 ? 'text-destructive' : 'text-green-600'">{{ l.delta_minor < 0 ? '−' : '+' }}{{ money(Math.abs(l.delta_minor)) }}</td><td class="text-right font-mono">{{ money(l.balance_minor) }}</td></tr></tbody>
                         </table>
                     </CardContent>
                 </Card>

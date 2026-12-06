@@ -16,6 +16,8 @@ use App\Domain\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
 
@@ -42,6 +44,63 @@ it('serves Bangla by default with the Dhaka timezone, and English when the ISP c
 
     Tenant::query()->whereKey($this->t->id)->update(['locale' => 'fr']); // unsupported falls back to Bangla
     ($this->get)()->assertInertia(fn ($p) => $p->where('locale', 'bn'));
+});
+
+it('lets a person pick English or Bangla for their own browser, over the ISP default', function () {
+    // the ISP default is Bangla; this browser asked for English: plain 0-9 digits too, even if the ISP likes Bangla digits
+    $this->actingAs($this->owner)->withSession([EnsureSessionIsValid::SESSION_TENANT => $this->t->uuid])
+        ->withCookie('isp_lang', 'en')->get('http://lb-a.isp.test/dashboard')
+        ->assertInertia(fn ($p) => $p->where('locale', 'en')->where('translations', [])->where('numerals', 'en'));
+
+    // an unsupported value in the cookie is ignored
+    $this->flushSession();
+    $this->actingAs($this->owner)->withSession([EnsureSessionIsValid::SESSION_TENANT => $this->t->uuid])
+        ->withCookie('isp_lang', 'fr')->get('http://lb-a.isp.test/dashboard')
+        ->assertInertia(fn ($p) => $p->where('locale', 'bn'));
+
+    // the switch stores the choice in a cookie that lasts, and refuses a language we do not have
+    $this->flushSession();
+    $this->post('http://lb-a.isp.test/language', ['locale' => 'en'])->assertRedirect()->assertCookie('isp_lang');
+    $this->post('http://lb-a.isp.test/language', ['locale' => 'fr'])->assertSessionHasErrors('locale');
+});
+
+it('shows messages thrown deep in the domain in the reader\'s language', function () {
+    $errors = (new ViewErrorBag)->put('default', new MessageBag(['user' => ['Unknown phone.']]));
+    $bn = fn (string $cookie = 'bn') => $this->actingAs($this->owner)->withSession([EnsureSessionIsValid::SESSION_TENANT => $this->t->uuid, 'errors' => $errors, 'status' => 'Phone approved.'])
+        ->withCookie('isp_lang', $cookie)->get('http://lb-a.isp.test/dashboard');
+
+    $bn()->assertInertia(fn ($p) => $p->where('errors.user', 'ফোনটি চেনা যাচ্ছে না।')->where('flash', 'ফোন অনুমোদন করা হয়েছে।'));
+    $this->flushSession();
+    $bn('en')->assertInertia(fn ($p) => $p->where('errors.user', 'Unknown phone.')->where('flash', 'Phone approved.'));
+});
+
+it('has a Bangla sentence for everything the screens and the server say, with the placeholders intact', function () {
+    $bn = json_decode((string) file_get_contents(lang_path('bn.json')), true);
+    $missing = [];
+
+    foreach (['resources/js' => ['/\.(vue|ts)$/', ["/\\bt\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/u", '/\bt\(\s*"((?:[^"\\\\]|\\\\.)*)"/u']], 'app' => ['/\.php$/', ["/\\b__\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/u"]]] as $dir => [$ext, $patterns]) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($dir), FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (preg_match($ext, (string) $file) !== 1) {
+                continue;
+            }
+            foreach ($patterns as $pattern) {
+                preg_match_all($pattern, (string) file_get_contents((string) $file), $m);
+                foreach ($m[1] as $key) {
+                    isset($bn[stripslashes($key)]) || $missing[stripslashes($key)] = basename((string) $file);
+                }
+            }
+        }
+    }
+    expect($missing)->toBe([]);
+
+    foreach ($bn as $english => $bangla) {
+        preg_match_all('/:[a-z]+/', (string) $english, $in);
+        foreach ($in[0] as $placeholder) {
+            expect($bangla)->toContain($placeholder);
+        }
+        // sentences are written with 0-9; the page turns them into Bangla digits when the ISP wants that
+        expect(preg_match('/[০-৯]/u', (string) $bangla))->toBe(0, "Bangla digit in: {$english}");
+    }
 });
 
 it('has a Bangla entry for every label the menu uses', function () {

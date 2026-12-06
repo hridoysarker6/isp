@@ -47,10 +47,10 @@ const tone = (s: string) => (s === 'up' ? 'default' : s === 'down' ? 'destructiv
             <InputError :message="errors.user || errors.permission" />
 
             <Card>
-                <CardHeader><CardTitle class="text-base">{{ rt.name }} <Badge :variant="tone(rt.status)" class="ml-2">{{ rt.status }}</Badge></CardTitle></CardHeader>
+                <CardHeader><CardTitle class="text-base">{{ rt.name }} <Badge :variant="tone(rt.status)" class="ml-2">{{ t(String(rt.status)) }}</Badge></CardTitle></CardHeader>
                 <CardContent class="space-y-1 text-sm">
-                    <div class="font-mono text-xs">{{ rt.type }} {{ rt.ros_version }} · {{ rt.host }}:{{ rt.port }} · {{ rt.connectivity }}</div>
-                    <div>{{ t('Mode') }}: {{ rt.mode }} · {{ t('Writes by') }}: {{ rt.write_owner }}</div>
+                    <div class="font-mono text-xs">{{ t(String(rt.type)) }} {{ rt.ros_version }} · {{ rt.host }}:{{ rt.port }} · {{ rt.connectivity }}</div>
+                    <div>{{ t('Mode') }}: {{ t(String(rt.mode)) }} · {{ t('Writes by') }}: {{ rt.write_owner }}</div>
                     <div v-if="rt.breaker_open" class="text-destructive">{{ t('breaker open') }}</div>
                     <div class="flex flex-wrap gap-2 pt-2">
                         <Button size="sm" variant="outline" @click="post('admin.routers.test')">{{ t('Test') }}</Button>
@@ -65,7 +65,7 @@ const tone = (s: string) => (s === 'up' ? 'default' : s === 'down' ? 'destructiv
             <Card v-if="discovery">
                 <CardHeader><CardTitle class="text-base">{{ t('Scan result') }}</CardTitle></CardHeader>
                 <CardContent class="space-y-1 text-sm">
-                    <div>{{ discovery.secrets }} secrets · {{ discovery.matched }} {{ t('match our customers') }} · {{ discovery.profiles }} profiles · {{ discovery.pools }} pools</div>
+                    <div>{{ discovery.secrets }} {{ t('secrets') }} · {{ discovery.matched }} {{ t('match our customers') }} · {{ discovery.profiles }} {{ t('profiles') }} · {{ discovery.pools }} {{ t('pools') }}</div>
                     <div v-if="discovery.unknown.length">{{ t('Not in our system') }}: <span class="font-mono text-xs">{{ discovery.unknown.join(', ') }}</span></div>
                     <div v-if="discovery.missing.length">{{ t('In our system, not on the router') }}: <span class="font-mono text-xs">{{ discovery.missing.join(', ') }}</span></div>
                 </CardContent>
@@ -91,7 +91,7 @@ const tone = (s: string) => (s === 'up' ? 'default' : s === 'down' ? 'destructiv
             <Card v-if="rt.connectivity === 'vpn'">
                 <CardHeader><CardTitle class="text-base">{{ t('VPN tunnel') }}</CardTitle></CardHeader>
                 <CardContent class="space-y-2 text-sm">
-                    <div v-if="tunnel">{{ tunnel.tunnel_ip }} <Badge :variant="tone(tunnel.status)">{{ tunnel.status }}</Badge> <span class="text-xs text-muted-foreground">{{ tunnel.last_handshake_at ?? t('no handshake yet') }}</span></div>
+                    <div v-if="tunnel">{{ tunnel.tunnel_ip }} <Badge :variant="tone(tunnel.status)">{{ t(String(tunnel.status)) }}</Badge> <span class="text-xs text-muted-foreground">{{ tunnel.last_handshake_at ?? t('no handshake yet') }}</span></div>
                     <Button size="sm" variant="outline" @click="post('admin.routers.tunnel')">{{ tunnel ? t('Rotate key and show script') : t('Create tunnel and show script') }}</Button>
                     <pre v-if="script" class="overflow-x-auto rounded-md border bg-muted/40 p-3 text-xs">{{ script }}</pre>
                 </CardContent>
@@ -104,7 +104,7 @@ const tone = (s: string) => (s === 'up' ? 'default' : s === 'down' ? 'destructiv
                     <table v-else class="w-full text-sm">
                         <tbody>
                             <tr v-for="f in findings" :key="f.id" class="border-b last:border-0">
-                                <td class="p-3"><Badge variant="secondary">{{ f.kind }}</Badge></td>
+                                <td class="p-3"><Badge variant="secondary">{{ t(String(f.kind)) }}</Badge></td>
                                 <td class="p-3 font-mono text-xs">{{ f.actual ?? f.desired }}</td>
                                 <td class="p-3 text-xs text-muted-foreground">{{ f.action }} · {{ f.detected_at }}</td>
                                 <td class="p-3 text-right"><Button size="sm" variant="ghost" @click="adopt(f.id)">{{ t('Accept as is') }}</Button></td>
@@ -138,8 +138,8 @@ const tone = (s: string) => (s === 'up' ? 'default' : s === 'down' ? 'destructiv
                     <table v-else class="w-full text-sm">
                         <tbody>
                             <tr v-for="s in snapshots" :key="s.id" class="border-b last:border-0">
-                                <td class="p-3">#{{ s.id }} <Badge variant="secondary">{{ s.kind }}</Badge></td>
-                                <td class="p-3">{{ s.secret_count }} secrets</td>
+                                <td class="p-3">#{{ s.id }} <Badge variant="secondary">{{ t(String(s.kind)) }}</Badge></td>
+                                <td class="p-3">{{ s.secret_count }} {{ t('secrets') }}</td>
                                 <td class="p-3 text-xs text-muted-foreground">{{ s.taken_at }}</td>
                                 <td class="p-3 text-right"><Button size="sm" variant="ghost" @click="rollback(s.id)">{{ t('Restore') }}</Button></td>
                             </tr>

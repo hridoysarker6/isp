@@ -44,7 +44,7 @@ final class ServiceActions
         }
         $this->authorizer->ensure($actorId, 'service.promise', amount: $days);
         if ($days > $this->settings->int('promise.max_days')) {
-            throw new PermissionException('A promise cannot be longer than '.$this->settings->int('promise.max_days').' days.');
+            throw new PermissionException(__('A promise cannot be longer than :days days.', ['days' => $this->settings->int('promise.max_days')]));
         }
         $db = DB::connection('tenant');
         if ($db->table('promises')->where('connection_id', $connectionId)->where('status', 'active')->exists()) {
@@ -172,7 +172,7 @@ final class ServiceActions
             throw new PermissionException('Only a running connection can be paused.');
         }
         if ($days < 1 || $days > $this->settings->int('pause.max_days')) {
-            throw new PermissionException('A pause is between 1 and '.$this->settings->int('pause.max_days').' days.');
+            throw new PermissionException(__('A pause is between 1 and :days days.', ['days' => $this->settings->int('pause.max_days')]));
         }
         DB::connection('tenant')->transaction(function () use ($actorId, $conn, $date, $note, $today): void {
             DB::connection('tenant')->table('connections')->where('id', $conn->id)->update(['status' => 'paused', 'updated_at' => $this->clock->nowUtc()]);

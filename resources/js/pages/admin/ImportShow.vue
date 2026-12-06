@@ -44,12 +44,12 @@ const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Import" />
+        <Head :title="t('Import')" />
         <div class="space-y-6 p-4">
             <InputError :message="errors.migration" />
             <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-lg font-medium">{{ batch.filename }}</h1>
-                <Badge variant="secondary">{{ n(batch.row_count) }} {{ t('rows') }}</Badge><Badge>{{ batch.status }}</Badge>
+                <Badge variant="secondary">{{ n(batch.row_count) }} {{ t('rows') }}</Badge><Badge>{{ t(String(batch.status)) }}</Badge>
             </div>
 
             <Card>
@@ -77,7 +77,7 @@ const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
                         <div class="text-sm font-medium">{{ t('Statuses not recognised — choose ours') }}</div>
                         <div v-for="s in summary_statuses()" :key="s" class="flex items-center gap-2 text-sm">
                             <span class="w-48 truncate">{{ s }}</span>
-                            <select v-model="form.status_map[s]" :class="sel"><option value="">—</option><option v-for="x in ['new', 'active', 'left', 'blocked']" :key="x" :value="x">{{ x }}</option></select>
+                            <select v-model="form.status_map[s]" :class="sel"><option value="">—</option><option v-for="x in ['new', 'active', 'left', 'blocked']" :key="x" :value="x">{{ t(x) }}</option></select>
                         </div>
                     </div>
                     <InputError :message="errors.migration" />

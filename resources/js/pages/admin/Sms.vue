@@ -27,7 +27,7 @@ const tone = (s: string) => (s === 'sent' ? 'default' : s === 'failed' ? 'destru
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="SMS" />
+        <Head :title="t('SMS')" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
             <InputError :message="errors.user" />
@@ -55,7 +55,7 @@ const tone = (s: string) => (s === 'sent' ? 'default' : s === 'failed' ? 'destru
                         <tr v-for="m in messages" :key="m.id" class="border-b last:border-0">
                             <td class="p-3 font-mono text-xs">{{ m.to_msisdn }}<div class="text-muted-foreground">{{ m.created_at }}</div></td>
                             <td class="p-3">{{ m.body }}<div v-if="m.last_error" class="text-xs text-destructive">{{ m.last_error }}</div></td>
-                            <td class="p-3"><Badge :variant="tone(m.status)">{{ m.status }}</Badge></td>
+                            <td class="p-3"><Badge :variant="tone(m.status)">{{ t(String(m.status)) }}</Badge></td>
                         </tr>
                     </tbody></table>
                 </CardContent>

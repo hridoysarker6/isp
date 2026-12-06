@@ -60,7 +60,7 @@ final class Recharges
             $id = $this->apply($connectionId, null, 'manual', $actorId);
             if ($id === null) {
                 $q = $this->quote($connectionId);
-                throw new PermissionException('The wallet has ৳'.intdiv($this->wallets->balance((int) $conn->customer_id), 100).' but a recharge needs ৳'.intdiv($q['total'], 100).'.');
+                throw new PermissionException(__('The wallet has ৳:have but a recharge needs ৳:need.', ['have' => intdiv($this->wallets->balance((int) $conn->customer_id), 100), 'need' => intdiv($q['total'], 100)]));
             }
             $this->audit->record($actorId, 'recharge.applied', 'allowed', 'connection', $connectionId, meta: ['recharge_id' => $id]);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Api\Http\CorrelationId;
 use App\Domain\Api\ProblemRenderer;
+use App\Domain\Auth\Http\EnsureDeviceBound;
 use App\Domain\Auth\Http\EnsureSessionIsValid;
 use App\Domain\Permissions\AccessDenied;
 use App\Domain\Permissions\Outcome;
@@ -32,7 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->alias(['session.valid' => EnsureSessionIsValid::class]);
+        $middleware->alias(['session.valid' => EnsureSessionIsValid::class, 'device.bound' => EnsureDeviceBound::class]);
         $middleware->validateCsrfTokens(except: ['api/v1/sms-forward']);
         // The tenant must be known before sign-in checks and before rate limits (both read tenant settings).
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: IdentifyTenant::class);

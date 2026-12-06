@@ -55,7 +55,7 @@ const applyPackage = () => router.post(route('admin.connections.package', { conn
 <template>
     <Card>
         <CardHeader><CardTitle class="flex flex-wrap items-center gap-2 text-base">{{ t('Service') }}
-            <Badge :variant="levelTone(service.level)">{{ service.level }}</Badge>
+            <Badge :variant="levelTone(service.level)">{{ t(String(service.level)) }}</Badge>
             <Badge :variant="syncTone(service.sync_status)">{{ t('router') }}: {{ service.sync_status }}</Badge>
         </CardTitle></CardHeader>
         <CardContent class="space-y-4 text-sm">
@@ -93,7 +93,7 @@ const applyPackage = () => router.post(route('admin.connections.package', { conn
             </form>
             <form v-if="open === 'block'" class="flex flex-wrap items-end gap-2" @submit.prevent="submit(block, 'admin.connections.block')">
                 <Input v-model="block.reason" :placeholder="t('Reason')" class="w-64" />
-                <select v-model="block.level" class="rounded-md border bg-background px-2 py-2"><option value="disabled">disabled</option><option value="restricted">restricted</option></select>
+                <select v-model="block.level" class="rounded-md border bg-background px-2 py-2"><option value="disabled">{{ t('Disabled') }}</option><option value="restricted">{{ t('Restricted') }}</option></select>
                 <Input v-model="block.until" type="date" class="w-44" :title="t('Optional end date')" /><Button size="sm" variant="destructive">{{ t('Block') }}</Button>
                 <InputError :message="block.errors.reason" />
             </form>

@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Domain\Operations\HealthController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\CollectorController as AdminCollectorController;
 use App\Http\Controllers\Admin\ComplianceController;
+use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
 use App\Http\Controllers\Admin\IncomingController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ResellerController;
@@ -22,6 +24,8 @@ use App\Http\Controllers\Central\HomeController;
 use App\Http\Controllers\Central\LoginController as CentralLoginController;
 use App\Http\Controllers\Central\RegisterController;
 use App\Http\Controllers\Central\TenantController as CentralTenantController;
+use App\Http\Controllers\Collector\DeviceController as CollectorDeviceController;
+use App\Http\Controllers\Collector\HomeController as CollectorHomeController;
 use App\Http\Controllers\Core\CustomerController;
 use App\Http\Controllers\Core\CustomerExtrasController;
 use App\Http\Controllers\Core\ImportController;
@@ -30,6 +34,7 @@ use App\Http\Controllers\Core\PackageController;
 use App\Http\Controllers\Core\TargetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PayPageController;
 use App\Http\Controllers\Reseller\PortalController as ResellerPortalController;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +77,7 @@ Route::domain((string) config('tenancy.base_domain'))->group(function () {
 // Every other page belongs to one ISP: the tenant comes from the host (docs/14 §1).
 Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.guard'])->group(function () {
     Route::get('/', fn () => redirect()->route('dashboard'))->name('home');
+    Route::post('language', LanguageController::class)->middleware('throttle:30,1')->name('language');
 
     // Support staff arrive here with a one-time link made on the central host.
     Route::get('impersonate/{token}', [ImpersonationController::class, 'enter'])->name('impersonation.enter');
@@ -88,6 +94,16 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
         Route::post('reseller/customers', [ResellerPortalController::class, 'customer'])->middleware('throttle:30,1')->name('reseller.customer');
         Route::post('reseller/connections/{connection}/suspend', [ResellerPortalController::class, 'suspend'])->whereNumber('connection')->name('reseller.suspend');
         Route::post('reseller/connections/{connection}/unsuspend', [ResellerPortalController::class, 'unsuspend'])->whereNumber('connection')->name('reseller.unsuspend');
+
+        // The field app (PWA). The page to add this phone is open to a collector; everything else needs an approved phone.
+        Route::get('collector/device', [CollectorDeviceController::class, 'show'])->name('collector.device');
+        Route::post('collector/device', [CollectorDeviceController::class, 'request'])->middleware('throttle:6,1')->name('collector.device.request');
+        Route::middleware('device.bound')->group(function () {
+            Route::get('collector', [CollectorHomeController::class, 'index'])->name('collector.home');
+            Route::post('collector/receive', [CollectorHomeController::class, 'receive'])->middleware('throttle:120,1')->name('collector.receive');
+            Route::post('collector/sync', [CollectorHomeController::class, 'sync'])->middleware('throttle:30,1')->name('collector.sync');
+            Route::post('collector/settlements', [CollectorHomeController::class, 'settle'])->middleware('throttle:10,1')->name('collector.settle');
+        });
 
         Route::post('step-up', [StepUpController::class, 'store'])->name('step-up');
         Route::post('impersonation/stop', [ImpersonationController::class, 'stop'])->name('impersonation.stop');
@@ -207,6 +223,17 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::post('tickets/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('admin.tickets.assign');
             Route::post('tickets/{ticket}/comment', [TicketController::class, 'comment'])->whereNumber('ticket')->name('admin.tickets.comment');
             Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->whereNumber('ticket')->name('admin.tickets.close');
+            Route::get('collectors', [AdminCollectorController::class, 'index'])->name('admin.collectors');
+            Route::post('collectors', [AdminCollectorController::class, 'enrol'])->name('admin.collectors.enrol');
+            Route::get('collectors/{user}', [AdminCollectorController::class, 'show'])->whereNumber('user')->name('admin.collectors.show');
+            Route::patch('collectors/{user}', [AdminCollectorController::class, 'update'])->whereNumber('user')->name('admin.collectors.update');
+            Route::post('collectors/{user}/customers', [AdminCollectorController::class, 'assign'])->whereNumber('user')->name('admin.collectors.assign');
+            Route::delete('collectors/{user}/customers/{customer}', [AdminCollectorController::class, 'release'])->whereNumber(['user', 'customer'])->name('admin.collectors.release');
+            Route::post('settlements/{settlement}/approve', [AdminCollectorController::class, 'approve'])->whereNumber('settlement')->name('admin.settlements.approve');
+            Route::post('settlements/{settlement}/dispute', [AdminCollectorController::class, 'dispute'])->whereNumber('settlement')->name('admin.settlements.dispute');
+            Route::get('devices', [AdminDeviceController::class, 'index'])->name('admin.devices');
+            Route::post('devices/{device}/approve', [AdminDeviceController::class, 'approve'])->whereNumber('device')->name('admin.devices.approve');
+            Route::post('devices/{device}/revoke', [AdminDeviceController::class, 'revoke'])->whereNumber('device')->name('admin.devices.revoke');
             Route::get('resellers', [ResellerController::class, 'index'])->name('admin.resellers');
             Route::post('resellers', [ResellerController::class, 'store'])->name('admin.resellers.store');
             Route::get('resellers/{reseller}', [ResellerController::class, 'show'])->whereNumber('reseller')->name('admin.resellers.show');

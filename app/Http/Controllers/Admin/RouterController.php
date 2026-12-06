@@ -179,7 +179,7 @@ class RouterController extends Controller
     {
         $r = $this->tunnels->provision($this->actor($request), $router);
 
-        return back()->with('tunnel_script', $r['script'])->with('status', 'Tunnel ready: '.$r['tunnel_ip']);
+        return back()->with('tunnel_script', $r['script'])->with('status', __('Tunnel ready: :ip', ['ip' => $r['tunnel_ip']]));
     }
 
     public function cancelCommand(Request $request, int $command): RedirectResponse

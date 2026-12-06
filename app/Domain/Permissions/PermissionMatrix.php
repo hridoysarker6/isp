@@ -103,6 +103,7 @@ final class PermissionMatrix
         // ৪.৯ settings and administration
         'settings.billing' => 'FVL-----V', 'settings.suspension' => 'FL------V', 'settings.payments' => 'F-L-----V',
         'settings.reseller' => 'FL------V', 'settings.ui_branding' => 'FL-------', 'settings.security' => 'F-------V',
+        'devices.manage' => 'FL-------', 'collectors.manage' => 'FL-------', 'collector.use' => '-----F---',
         'users.manage' => 'FL-------', 'roles.manage' => 'F--------', 'audit.view' => 'FL------F', 'audit.export' => 'F-------L',
         'data.backup_export' => 'F--------', 'saas.billing.view' => 'FVV------',
         // ৪.১০ ISP structure and catalogue

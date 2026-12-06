@@ -27,7 +27,7 @@ const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Branches & areas" />
+        <Head :title="t('Branches & areas')" />
         <div class="space-y-6 p-4">
             <div class="grid gap-4 lg:grid-cols-3">
                 <Card>

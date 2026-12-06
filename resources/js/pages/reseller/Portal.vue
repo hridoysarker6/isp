@@ -121,7 +121,7 @@ const expired = (d: string | null) => d === null || d < new Date().toISOString()
                         <p class="text-sm text-muted-foreground">{{ t('Send the money to the ISP first, then tell us here. The wallet is credited after the ISP confirms.') }}</p>
                         <form class="grid gap-2 sm:grid-cols-2" @submit.prevent="send">
                             <Input v-model="topup.amount_taka" inputmode="decimal" :placeholder="t('Amount (৳)')" required />
-                            <select v-model="topup.method" class="rounded-md border bg-background px-2 text-sm"><option v-for="m in ['cash', 'bkash', 'nagad', 'rocket', 'bank']" :key="m" :value="m">{{ m }}</option></select>
+                            <select v-model="topup.method" class="rounded-md border bg-background px-2 text-sm"><option v-for="m in ['cash', 'bkash', 'nagad', 'rocket', 'bank']" :key="m" :value="m">{{ t(m) }}</option></select>
                             <Input v-model="topup.trx_id" :placeholder="t('Transaction ID')" class="sm:col-span-2" />
                             <Button size="sm" class="sm:col-span-2" :disabled="topup.processing">{{ t('I have paid') }}</Button>
                         </form>
@@ -129,7 +129,7 @@ const expired = (d: string | null) => d === null || d < new Date().toISOString()
                     </template>
                     <p v-else class="text-sm text-muted-foreground">{{ t('Only the reseller owner can ask for a top-up.') }}</p>
                     <ul class="divide-y text-sm">
-                        <li v-for="u in topups" :key="u.id" class="flex items-center justify-between py-2"><span><span class="font-mono">{{ money(u.amount_minor) }}</span> · {{ u.method }}<span v-if="u.trx_id" class="text-muted-foreground"> · {{ u.trx_id }}</span><br /><span class="text-xs text-muted-foreground">{{ u.created_at }}</span></span><Badge :variant="u.status === 'approved' ? 'secondary' : u.status === 'rejected' ? 'destructive' : 'default'">{{ t(u.status) }}</Badge></li>
+                        <li v-for="u in topups" :key="u.id" class="flex items-center justify-between py-2"><span><span class="font-mono">{{ money(u.amount_minor) }}</span> · {{ t(String(u.method)) }}<span v-if="u.trx_id" class="text-muted-foreground"> · {{ u.trx_id }}</span><br /><span class="text-xs text-muted-foreground">{{ u.created_at }}</span></span><Badge :variant="u.status === 'approved' ? 'secondary' : u.status === 'rejected' ? 'destructive' : 'default'">{{ t(u.status) }}</Badge></li>
                     </ul>
                 </CardContent>
             </Card>
@@ -140,7 +140,7 @@ const expired = (d: string | null) => d === null || d < new Date().toISOString()
                     <p v-if="!statement.length" class="text-sm text-muted-foreground">{{ t('Nothing yet.') }}</p>
                     <table v-else class="w-full text-sm">
                         <thead class="text-left text-muted-foreground"><tr class="border-b"><th class="py-1">{{ t('When') }}</th><th>{{ t('What') }}</th><th class="text-right">{{ t('Amount') }}</th><th class="text-right">{{ t('Balance') }}</th></tr></thead>
-                        <tbody><tr v-for="l in statement" :key="l.journal_id" class="border-b last:border-0"><td class="py-1 text-xs">{{ l.at.slice(0, 16).replace('T', ' ') }}</td><td>{{ l.type }}</td><td class="text-right font-mono" :class="l.delta_minor < 0 ? 'text-destructive' : 'text-green-600'">{{ l.delta_minor < 0 ? '−' : '+' }}{{ money(Math.abs(l.delta_minor)) }}</td><td class="text-right font-mono">{{ money(l.balance_minor) }}</td></tr></tbody>
+                        <tbody><tr v-for="l in statement" :key="l.journal_id" class="border-b last:border-0"><td class="py-1 text-xs">{{ l.at.slice(0, 16).replace('T', ' ') }}</td><td>{{ t(String(l.type)) }}</td><td class="text-right font-mono" :class="l.delta_minor < 0 ? 'text-destructive' : 'text-green-600'">{{ l.delta_minor < 0 ? '−' : '+' }}{{ money(Math.abs(l.delta_minor)) }}</td><td class="text-right font-mono">{{ money(l.balance_minor) }}</td></tr></tbody>
                     </table>
                 </CardContent>
             </Card>

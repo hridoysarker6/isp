@@ -42,7 +42,7 @@ const rows: [string, string][] = [
                 <CardHeader>
                     <CardTitle class="flex flex-wrap items-center gap-2 text-lg">
                         {{ c.customer.name }} <span class="font-mono text-sm font-normal text-muted-foreground">{{ c.customer.code }}</span>
-                        <Badge>{{ c.status }}</Badge><Badge variant="secondary">{{ c.service_level }}</Badge><Badge variant="secondary">{{ c.type }}</Badge>
+                        <Badge>{{ t(String(c.status)) }}</Badge><Badge variant="secondary">{{ c.service_level }}</Badge><Badge variant="secondary">{{ t(String(c.type)) }}</Badge>
                     </CardTitle>
                 </CardHeader>
                 <CardContent class="space-y-4">

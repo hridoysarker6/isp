@@ -51,7 +51,7 @@ const cmdTone = (s: string) => (s === 'succeeded' ? 'default' : s === 'dead' || 
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Routers" />
+        <Head :title="t('Routers')" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
             <InputError :message="errors.user || errors.permission" />
@@ -62,7 +62,7 @@ const cmdTone = (s: string) => (s === 'succeeded' ? 'default' : s === 'dead' || 
                 <CardContent>
                     <form class="grid gap-4 md:grid-cols-3" @submit.prevent="create">
                         <div class="grid gap-1"><Label>{{ t('Name') }}</Label><Input v-model="form.name" /><InputError :message="form.errors.name" /></div>
-                        <div class="grid gap-1"><Label>{{ t('Type') }}</Label><select v-model="form.type" :class="sel"><option v-for="x in types" :key="x" :value="x">{{ x }}</option></select></div>
+                        <div class="grid gap-1"><Label>{{ t('Type') }}</Label><select v-model="form.type" :class="sel"><option v-for="x in types" :key="x" :value="x">{{ t(x) }}</option></select></div>
                         <div class="grid gap-1"><Label>POP</Label><select v-model="form.pop_id" :class="sel"><option value="">—</option><option v-for="p in pops" :key="p.id" :value="p.id">{{ p.name }}</option></select></div>
                         <div class="grid gap-1"><Label>{{ t('Host / tunnel IP') }}</Label><Input v-model="form.host" /><InputError :message="form.errors.host" /></div>
                         <div class="grid gap-1"><Label>{{ t('API port') }}</Label><Input v-model="form.port" type="number" /></div>
@@ -88,15 +88,15 @@ const cmdTone = (s: string) => (s === 'succeeded' ? 'default' : s === 'dead' || 
                         <tbody>
                             <template v-for="r in routers" :key="r.id">
                                 <tr class="border-b align-top last:border-0">
-                                    <td class="p-3"><Link :href="route('admin.routers.show', { router: r.id })" class="font-medium underline">{{ r.name }}</Link><div class="text-xs text-muted-foreground">{{ r.type }} {{ r.ros_version }} {{ r.pop_name }}</div></td>
+                                    <td class="p-3"><Link :href="route('admin.routers.show', { router: r.id })" class="font-medium underline">{{ r.name }}</Link><div class="text-xs text-muted-foreground">{{ t(String(r.type)) }} {{ r.ros_version }} {{ r.pop_name }}</div></td>
                                     <td class="p-3 font-mono text-xs">{{ r.host }}:{{ r.port }}<div class="text-muted-foreground">{{ r.connectivity }}</div></td>
                                     <td class="p-3">
-                                        <Badge :variant="tone(r.status)">{{ r.status }}</Badge>
+                                        <Badge :variant="tone(r.status)">{{ t(String(r.status)) }}</Badge>
                                         <Badge v-if="r.breaker_open" variant="destructive" class="ml-1">{{ t('breaker open') }}</Badge>
                                         <div v-if="r.pending_commands" class="text-xs text-muted-foreground">{{ r.pending_commands }} {{ t('waiting') }}</div>
                                     </td>
                                     <td class="p-3">
-                                        <select :class="sel" :value="r.mode" @change="setMode(r.id, ($event.target as HTMLSelectElement).value)"><option value="shadow">shadow</option><option value="normal">normal</option></select>
+                                        <select :class="sel" :value="r.mode" @change="setMode(r.id, ($event.target as HTMLSelectElement).value)"><option value="shadow">{{ t('shadow') }}</option><option value="normal">{{ t('normal') }}</option></select>
                                     </td>
                                     <td class="p-3">
                                         <select :class="sel" :value="r.write_owner" @change="setOwner(r.id, ($event.target as HTMLSelectElement).value)"><option value="legacy">{{ t('old system') }}</option><option value="new">{{ t('this system') }}</option></select>
@@ -132,7 +132,7 @@ const cmdTone = (s: string) => (s === 'succeeded' ? 'default' : s === 'dead' || 
                                 <td class="p-3 font-mono text-xs">#{{ c.id }}</td>
                                 <td class="p-3">{{ c.router }}</td>
                                 <td class="p-3">{{ c.command }}</td>
-                                <td class="p-3"><Badge :variant="cmdTone(c.status)">{{ c.status }}</Badge></td>
+                                <td class="p-3"><Badge :variant="cmdTone(c.status)">{{ t(String(c.status)) }}</Badge></td>
                                 <td class="p-3 text-xs text-muted-foreground">{{ c.last_error }}</td>
                                 <td class="p-3 text-right"><Button v-if="c.status === 'pending'" size="sm" variant="ghost" @click="cancel(c.id)">{{ t('Cancel') }}</Button></td>
                             </tr>

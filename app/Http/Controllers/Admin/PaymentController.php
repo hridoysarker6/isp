@@ -101,6 +101,6 @@ class PaymentController extends Controller
         $d = $request->validate(['counted' => ['required', 'string', 'max:20'], 'note' => ['nullable', 'string', 'max:255']]);
         $r = $this->teller->close($this->actor($request), $session, Taka::toMinor($d['counted']), $d['note'] ?? null);
 
-        return back()->with('status', 'Session closed. Expected '.Taka::format($r['expected_minor']).', counted '.Taka::format($r['counted_minor']).', difference '.Taka::format($r['difference_minor']).'.');
+        return back()->with('status', __('Session closed. Expected :expected, counted :counted, difference :diff.', ['expected' => Taka::format($r['expected_minor']), 'counted' => Taka::format($r['counted_minor']), 'diff' => Taka::format($r['difference_minor'])]));
     }
 }

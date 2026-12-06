@@ -21,6 +21,10 @@ class DashboardController extends Controller
             return redirect()->route('reseller.portal');
         }
 
+        if ($request->user()?->can('collector.use')) {
+            return redirect()->route('collector.home');
+        }
+
         $db = DB::connection('tenant');
 
         return Inertia::render('Dashboard', [

@@ -41,8 +41,8 @@ const tone = (p: string) => (p === 'high' ? 'destructive' : 'secondary');
                     <form class="grid gap-2 md:grid-cols-6" @submit.prevent="create">
                         <Input v-model="form.customer_code" :placeholder="t('Customer code')" class="md:col-span-1" />
                         <Input v-model="form.subject" :placeholder="t('Subject')" class="md:col-span-2" />
-                        <select v-model="form.category" class="rounded-md border bg-background px-2 text-sm"><option v-for="c in categories" :key="c" :value="c">{{ c }}</option></select>
-                        <select v-model="form.priority" class="rounded-md border bg-background px-2 text-sm"><option value="low">low</option><option value="normal">normal</option><option value="high">high</option></select>
+                        <select v-model="form.category" class="rounded-md border bg-background px-2 text-sm"><option v-for="c in categories" :key="c" :value="c">{{ t(c) }}</option></select>
+                        <select v-model="form.priority" class="rounded-md border bg-background px-2 text-sm"><option value="low">{{ t('low') }}</option><option value="normal">{{ t('normal') }}</option><option value="high">{{ t('high') }}</option></select>
                         <Button size="sm">{{ t('Open') }}</Button>
                         <textarea v-model="form.body" rows="2" class="w-full rounded-md border bg-background p-2 text-sm md:col-span-6" :placeholder="t('Details')" />
                     </form>
@@ -58,7 +58,7 @@ const tone = (p: string) => (p === 'high' ? 'destructive' : 'secondary');
                         <p v-if="!tickets.length" class="p-4 text-sm text-muted-foreground">{{ t('No tickets.') }}</p>
                         <button v-for="k in tickets" :key="k.id" class="flex w-full items-start justify-between gap-2 border-b p-3 text-left text-sm last:border-0 hover:bg-muted/50" @click="open(k.id)">
                             <span><span class="font-mono text-xs text-muted-foreground">{{ k.ticket_no }}</span> {{ k.subject }}<br /><span class="text-xs text-muted-foreground">{{ k.customer }} · {{ k.created_at }}<template v-if="k.source === 'customer'"> · {{ t('from the customer') }}</template></span></span>
-                            <span class="flex gap-1"><Badge :variant="tone(k.priority)">{{ k.priority }}</Badge><Badge variant="secondary">{{ k.status }}</Badge></span>
+                            <span class="flex gap-1"><Badge :variant="tone(k.priority)">{{ t(String(k.priority)) }}</Badge><Badge variant="secondary">{{ t(String(k.status)) }}</Badge></span>
                         </button>
                     </CardContent>
                 </Card>

@@ -56,7 +56,7 @@ const doReset = (id: number) =>
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Staff" />
+        <Head :title="t('Staff')" />
         <div class="space-y-6 p-4">
             <Card v-if="errors.step_up">
                 <CardHeader><CardTitle class="text-base">{{ t('Confirm your password') }}</CardTitle></CardHeader>
@@ -66,7 +66,7 @@ const doReset = (id: number) =>
                         <Button :disabled="confirm.processing">{{ t('Confirm') }}</Button>
                     </form>
                     <InputError :message="confirm.errors.current_password" />
-                    <p class="mt-2 text-sm text-muted-foreground">{{ errors.step_up }} Then repeat the action.</p>
+                    <p class="mt-2 text-sm text-muted-foreground">{{ errors.step_up }} {{ t('Then repeat the action.') }}</p>
                 </CardContent>
             </Card>
 
@@ -85,7 +85,7 @@ const doReset = (id: number) =>
                         <div class="grid gap-1">
                             <Label for="role">{{ t('Role') }}</Label>
                             <select id="role" v-model="form.role" class="h-9 rounded-md border bg-background px-2 text-sm">
-                                <option v-for="r in options.roles" :key="r.code" :value="r.code">{{ r.name }}</option>
+                                <option v-for="r in options.roles" :key="r.code" :value="r.code">{{ t(r.name) }}</option>
                             </select>
                             <InputError :message="form.errors.role" />
                         </div>
@@ -107,9 +107,9 @@ const doReset = (id: number) =>
                                 <div class="font-medium">{{ u.name }} <span class="text-sm font-normal text-muted-foreground">{{ u.email }}</span></div>
                                 <div class="mt-1 flex flex-wrap gap-1">
                                     <Badge v-for="r in u.roles" :key="r.code" variant="secondary">
-                                        {{ r.name }}<span v-if="r.scopes.some((s) => s !== 'all')" class="ml-1 opacity-70">({{ r.scopes.join(', ') }})</span>
+                                        {{ t(r.name) }}<span v-if="r.scopes.some((s) => s !== 'all')" class="ml-1 opacity-70">({{ r.scopes.join(', ') }})</span>
                                     </Badge>
-                                    <Badge :variant="u.status === 'active' ? 'default' : 'destructive'">{{ u.status }}</Badge>
+                                    <Badge :variant="u.status === 'active' ? 'default' : 'destructive'">{{ t(String(u.status)) }}</Badge>
                                 </div>
                             </div>
                             <div class="flex gap-2">
@@ -120,11 +120,11 @@ const doReset = (id: number) =>
                         </div>
                         <div v-if="rolesFor === u.id" class="mt-3 space-y-3 border-t pt-3">
                             <div v-for="r in u.roles" :key="r.code" class="flex items-center gap-2 text-sm">
-                                <span class="w-40">{{ r.name }}</span><span class="text-muted-foreground">{{ r.scopes.join(', ') }}</span>
+                                <span class="w-40">{{ t(r.name) }}</span><span class="text-muted-foreground">{{ r.scopes.join(', ') }}</span>
                                 <Button size="sm" variant="ghost" class="ml-auto" @click="revoke(u.id, r.code)">{{ t('Remove') }}</Button>
                             </div>
                             <form class="flex flex-wrap items-end gap-2" @submit.prevent="doGrant(u.id)">
-                                <select v-model="grant.role" :class="sel"><option v-for="r in options.roles" :key="r.code" :value="r.code">{{ r.name }}</option></select>
+                                <select v-model="grant.role" :class="sel"><option v-for="r in options.roles" :key="r.code" :value="r.code">{{ t(r.name) }}</option></select>
                                 <select v-model="grant.scope_type" :class="sel" @change="grant.scope_id = ''">
                                     <option value="all">{{ t('Everywhere') }}</option><option value="branch">{{ t('One branch') }}</option>
                                     <option value="zone">{{ t('One area') }}</option><option value="pop">{{ t('One POP') }}</option>

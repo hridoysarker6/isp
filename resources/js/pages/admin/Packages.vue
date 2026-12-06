@@ -34,7 +34,7 @@ const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Packages" />
+        <Head :title="t('Packages')" />
         <div class="space-y-6 p-4">
             <Card>
                 <CardHeader><CardTitle class="text-base">{{ t('Add package') }}</CardTitle></CardHeader>
@@ -42,7 +42,7 @@ const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
                     <form class="grid gap-4 md:grid-cols-4 lg:grid-cols-7" @submit.prevent="create">
                         <div class="grid gap-1"><Label>{{ t('Code') }}</Label><Input v-model="form.code" /><InputError :message="form.errors.code" /></div>
                         <div class="grid gap-1"><Label>{{ t('Name') }}</Label><Input v-model="form.name" /><InputError :message="form.errors.name" /></div>
-                        <div class="grid gap-1"><Label>{{ t('Type') }}</Label><select v-model="form.type" :class="sel"><option v-for="x in types" :key="x" :value="x">{{ x }}</option></select></div>
+                        <div class="grid gap-1"><Label>{{ t('Type') }}</Label><select v-model="form.type" :class="sel"><option v-for="x in types" :key="x" :value="x">{{ t(x) }}</option></select></div>
                         <div class="grid gap-1"><Label>{{ t('Download (Mbps)') }}</Label><Input v-model="form.speed_down_mbps" type="number" step="0.1" /><InputError :message="form.errors.speed_down_mbps" /></div>
                         <div class="grid gap-1"><Label>{{ t('Upload (Mbps)') }}</Label><Input v-model="form.speed_up_mbps" type="number" step="0.1" /></div>
                         <div class="grid gap-1"><Label>{{ t('Price (৳)') }}</Label><Input v-model="form.price_taka" type="number" step="1" /><InputError :message="form.errors.price_taka" /></div>
@@ -60,7 +60,7 @@ const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
                             <div>
                                 <div class="font-medium">{{ p.name }} <span class="text-sm font-normal text-muted-foreground">{{ p.code }}</span></div>
                                 <div class="mt-1 flex flex-wrap gap-1">
-                                    <Badge variant="secondary">{{ p.type }}</Badge>
+                                    <Badge variant="secondary">{{ t(String(p.type)) }}</Badge>
                                     <Badge variant="secondary">{{ mbps(p.speed_down_kbps) }} / {{ mbps(p.speed_up_kbps) }}</Badge>
                                     <Badge>{{ taka(p.price_minor) }}</Badge>
                                     <Badge variant="outline">{{ n(p.connections) }} {{ t('connections') }}</Badge>

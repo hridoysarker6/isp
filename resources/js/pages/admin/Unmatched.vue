@@ -40,7 +40,7 @@ const importStatement = () => stmt.post(route('admin.statements.import'), { pres
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Unmatched payments" />
+        <Head :title="t('Unmatched payments')" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
             <InputError :message="errors.user" />
@@ -85,7 +85,7 @@ const importStatement = () => stmt.post(route('admin.statements.import'), { pres
                     <form class="space-y-2" @submit.prevent="importStatement">
                         <div class="flex gap-2">
                             <select v-model="stmt.money_account_id" :class="sel"><option value="">—</option><option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.name }}</option></select>
-                            <select v-model="stmt.provider" :class="sel"><option v-for="p in ['bkash', 'nagad', 'rocket', 'bank']" :key="p" :value="p">{{ p }}</option></select>
+                            <select v-model="stmt.provider" :class="sel"><option v-for="p in ['bkash', 'nagad', 'rocket', 'bank']" :key="p" :value="p">{{ t(p) }}</option></select>
                         </div>
                         <textarea v-model="stmt.csv" rows="5" class="w-full rounded-md border bg-background p-2 font-mono text-xs" />
                         <Button size="sm">{{ t('Compare') }}</Button>

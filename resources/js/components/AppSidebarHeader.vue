@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LanguageSwitch from '@/components/LanguageSwitch.vue';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useI18n } from '@/lib/i18n';
@@ -47,5 +48,6 @@ const go = () => {
         <form class="ml-auto" @submit.prevent="go">
             <input v-model="term" type="search" :placeholder="t('Search customers…')" class="h-8 w-44 rounded-md border bg-background px-2 text-sm md:w-64" />
         </form>
+        <LanguageSwitch />
     </header>
 </template>

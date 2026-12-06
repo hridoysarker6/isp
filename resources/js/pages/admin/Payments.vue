@@ -52,7 +52,7 @@ const tone = (s: string) => (s === 'completed' ? 'default' : s === 'reversed' ? 
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Payments" />
+        <Head :title="t('Payments')" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
             <InputError :message="errors.user" />
@@ -76,7 +76,7 @@ const tone = (s: string) => (s === 'completed' ? 'default' : s === 'reversed' ? 
                     <form class="grid gap-3 md:grid-cols-4" @submit.prevent="receive">
                         <div class="grid gap-1"><Label>{{ t('Customer code') }}</Label><Input v-model="form.customer_code" /></div>
                         <div class="grid gap-1"><Label>{{ t('Amount (taka)') }}</Label><Input v-model="form.amount" inputmode="decimal" /></div>
-                        <div class="grid gap-1"><Label>{{ t('Method') }}</Label><select v-model="form.method" :class="sel"><option v-for="m in ['cash', 'bkash', 'nagad', 'rocket', 'bank', 'card']" :key="m" :value="m">{{ m }}</option></select></div>
+                        <div class="grid gap-1"><Label>{{ t('Method') }}</Label><select v-model="form.method" :class="sel"><option v-for="m in ['cash', 'bkash', 'nagad', 'rocket', 'bank', 'card']" :key="m" :value="m">{{ t(m) }}</option></select></div>
                         <div class="grid gap-1"><Label>{{ t('Into') }}</Label><select v-model="form.money_account_id" :class="sel"><option value="">—</option><option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.name }}</option></select></div>
                         <div class="grid gap-1"><Label>{{ t('Transaction ID (mobile money)') }}</Label><Input v-model="form.trx_id" /></div>
                         <div class="grid gap-1"><Label>{{ t('For connection') }}</Label>
@@ -100,7 +100,7 @@ const tone = (s: string) => (s === 'completed' ? 'default' : s === 'reversed' ? 
                         <tbody>
                             <tr v-for="s in sessions" :key="s.id" class="border-b last:border-0">
                                 <td class="p-2">{{ s.account }}</td><td class="p-2 text-xs">{{ s.opened_at }}</td>
-                                <td class="p-2"><Badge :variant="s.status === 'open' ? 'default' : 'secondary'">{{ s.status }}</Badge></td>
+                                <td class="p-2"><Badge :variant="s.status === 'open' ? 'default' : 'secondary'">{{ t(String(s.status)) }}</Badge></td>
                                 <td class="p-2 text-xs"><span v-if="s.counted_minor !== null">{{ taka(s.expected_minor ?? 0) }} → {{ taka(s.counted_minor) }} ({{ taka(s.difference_minor ?? 0) }})</span></td>
                                 <td class="p-2 text-right"><Button v-if="s.status === 'open' && s.id === mySession" size="sm" variant="outline" @click="closeSession(s)">{{ t('Close & count') }}</Button></td>
                             </tr>
@@ -119,8 +119,8 @@ const tone = (s: string) => (s === 'completed' ? 'default' : s === 'reversed' ? 
                                 <td class="p-3 font-mono text-xs">{{ p.receipt_no }}<div class="text-muted-foreground">{{ p.received_at }}</div></td>
                                 <td class="p-3">{{ p.customer_name }}<div class="text-xs text-muted-foreground">{{ p.customer_code }}</div></td>
                                 <td class="p-3">{{ taka(p.amount_minor) }}<div v-if="p.wallet_minor" class="text-xs text-muted-foreground">{{ t('to wallet') }} {{ taka(p.wallet_minor) }}</div></td>
-                                <td class="p-3 text-xs">{{ p.method }} · {{ p.channel }}<div class="text-muted-foreground">{{ p.account }} {{ p.trx_id }}</div></td>
-                                <td class="p-3"><Badge :variant="tone(p.status)">{{ p.status }}</Badge></td>
+                                <td class="p-3 text-xs">{{ t(String(p.method)) }} · {{ t(String(p.channel)) }}<div class="text-muted-foreground">{{ p.account }} {{ p.trx_id }}</div></td>
+                                <td class="p-3"><Badge :variant="tone(p.status)">{{ t(String(p.status)) }}</Badge></td>
                                 <td class="space-x-1 p-3 text-right">
                                     <Button v-if="p.status === 'completed' && p.wallet_minor > p.refunded_minor" size="sm" variant="ghost" @click="refund(p)">{{ t('Refund') }}</Button>
                                     <Button v-if="p.status === 'completed'" size="sm" variant="ghost" @click="reverse(p)">{{ t('Reverse') }}</Button>
@@ -134,10 +134,10 @@ const tone = (s: string) => (s === 'completed' ? 'default' : s === 'reversed' ? 
             <Card>
                 <CardHeader><CardTitle class="text-base">{{ t('Money accounts') }}</CardTitle></CardHeader>
                 <CardContent class="space-y-3">
-                    <ul class="text-sm"><li v-for="a in accounts" :key="a.id" class="py-1">{{ a.name }} <span class="text-xs text-muted-foreground">{{ a.code }} · {{ a.kind }} {{ a.identifier }}</span></li></ul>
+                    <ul class="text-sm"><li v-for="a in accounts" :key="a.id" class="py-1">{{ a.name }} <span class="text-xs text-muted-foreground">{{ a.code }} · {{ t(String(a.kind)) }} {{ a.identifier }}</span></li></ul>
                     <form class="grid gap-3 md:grid-cols-5" @submit.prevent="addAccount">
                         <Input v-model="acct.code" :placeholder="t('Code')" /><Input v-model="acct.name" :placeholder="t('Name')" />
-                        <select v-model="acct.kind" :class="sel"><option v-for="k in accountKinds" :key="k" :value="k">{{ k }}</option></select>
+                        <select v-model="acct.kind" :class="sel"><option v-for="k in accountKinds" :key="k" :value="k">{{ t(k) }}</option></select>
                         <Input v-model="acct.identifier" :placeholder="t('Number (optional)')" /><Button size="sm">{{ t('Add') }}</Button>
                     </form>
                     <InputError :message="acct.errors.code" />

@@ -18,7 +18,9 @@ export function useI18n() {
     const numerals = () => String(page.props.numerals ?? 'en');
 
     const t = (text: string, vars: Record<string, string | number> = {}): string => {
-        let out = (page.props.translations as Record<string, string> | undefined)?.[text] ?? text;
+        const translated = (page.props.translations as Record<string, string> | undefined)?.[text];
+        // Bangla sentences are written with 0-9 and shown in the digits the ISP chose; the English fallback is left alone.
+        let out = translated === undefined ? text : localizeDigits(translated, numerals());
         for (const [k, v] of Object.entries(vars)) {
             out = out.replace(`:${k}`, String(v));
         }

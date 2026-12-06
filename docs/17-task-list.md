@@ -20,6 +20,12 @@
 - [x] `operating_mode` (shadow/live), `SideEffectGuard`, `shadow_command_log`, audited মোড-বদল
 - [x] Central admin (আলাদা host ও guard, ভূমিকা-ভিত্তিক) ও impersonation (read-only, ৩০ মিনিট, এক-বার-ব্যবহারযোগ্য লিংক, tenant audit-এ দৃশ্যমান)
 - [x] i18n (bn/en), টাইমজোন, বাংলা ফন্ট স্ট্যাক, সংখ্যা/তারিখ ফরম্যাট (মেনু ও প্রধান পেজ বাংলায়; বাকি পেজ মডিউলের সাথে)
+  - [x] **ভাষা পালিশ:** `lang/bn.json` ~১১৭০ এন্ট্রি, স্বাভাবিক কথ্য-ঘেঁষা বাংলায় নতুন করে লেখা (স্টাফ, রোল, সেভ করুন, টাকা নিন ইত্যাদি)। বাংলা বাক্যে সংখ্যা 0-9 লেখা; পেজ ISP-র `ui.numerals` অনুযায়ী বদলে দেখায়
+  - [x] **ইংরেজি/বাংলা সুইচ:** প্রতিটি ব্রাউজার নিজের ভাষা বেছে নেয় (`POST /language`, কুকি `isp_lang`, ISP-র ডিফল্টের ওপরে); বোতাম আছে লগইন, স্টাফ হেডার, রিসেলার ও কালেক্টর হেডারে; ইংরেজি বাছলে সংখ্যাও 0-9
+  - [x] সার্ভার থেকে আসা ত্রুটি ও flash বার্তা (~৩০০) বাংলায়: `HandleInertiaRequests` এক জায়গায় `__()` দিয়ে অনুবাদ করে; সংখ্যা-যুক্ত বার্তা `:placeholder` ধরনের
+  - [x] সেটিংস পাতায় ~১০০ সেটিংয়ের মানুষের-পড়ার-মতো নাম ও অপশন (দ্বি-ভাষা, `resources/js/lib/settingLabels.ts`); কোড ছোট ধূসর লেখায়
+  - [x] guard test `LocaleBrandingTest`: কোনো `t('…')`/`__('…')`-এর বাংলা না থাকলে, placeholder হারালে বা বাংলা অঙ্ক ঢুকলে ফেল
+  - [ ] বাকি: central/রেজিস্ট্রেশন/হোম পাতা (সরাসরি বাংলা লেখা), কিছু ডেটা-লেবেল (যেমন টাকার অ্যাকাউন্টের নাম "Collector …"), SMS টেমপ্লেটের ইংরেজি সংস্করণ
 - [~] Observability: structured JSON log + correlation_id + `/health` হয়েছে। **বাকি (deployment):** error tracking (Sentry), Horizon (শুধু Linux), মেট্রিক ড্যাশবোর্ড
 - [x] Per-tenant backup/restore (ডেটা-key সহ, checksum, অন্য ISP-র ব্যাকআপ প্রত্যাখ্যান)
 - [x] Tenant-প্রতি queue concurrency সীমা, scheduler fan-out `tenants:run`
@@ -116,7 +122,11 @@
   - [x] **রিসেলার পোর্টাল (`/reseller`)**: রিসেলারের নিজস্ব লগইন (staff role ছাড়া; `reseller_users` টেবিলই একমাত্র দরজা), owner/staff দুই ধরন — owner: wallet, টপ-আপ অনুরোধ, রিচার্জ; staff: শুধু দেখা ও রিচার্জ। লগইনের পর সরাসরি পোর্টালে; `/admin/*` 403। ISP স্টাফ আগের পাতায় লগইন তৈরি/বন্ধ/পাসওয়ার্ড-রিসেট করে। রিসেলার টপ-আপ চাইলে কোন অ্যাকাউন্টে টাকা এসেছে তা স্টাফ অনুমোদনের সময় বাছে। Test: `ResellerPortalTest` (৭টি); ডেমোতে ব্রাউজারে যাচাই
   - [x] **রিসেলারের নিজের কাস্টমার ও suspend**: ISP প্রতি রিসেলারে `can_create_customer` / `can_suspend` চালু করে (ডিফল্ট বন্ধ)। রিসেলার শুধু নিজের রেট-থাকা প্যাকেজে কাস্টমার+লাইন নিবন্ধন করে; লাইন `pending` থাকে, ISP ইনস্টলের পর চালু করে। suspend/unsuspend আলাদা hold (`reseller_suspend`) — ISP-র নিজের block রিসেলার তুলতে পারে না, রিচার্জেও suspend ওঠে না। Test: `ResellerPortalTest` (এখন ৯টি); ডেমোতে ব্রাউজারে যাচাই
   - [ ] **বাকি:** রিসেলারের কাস্টমার সম্পাদনা, প্যাকেজ বদল, নিজের দাম ঠিক, SMS, ব্র্যান্ডিং, রিপোর্ট, sub-reseller লগইন (SR), `reseller.can_*` সেটিংস, রিসেলার লগইনে 2FA/লকআউট নীতি আলাদা করা, পোস্টপেইড ইনভয়েসে রিসেলার (চ্যানেল A/B, margin পোস্টিং, `deduct_on=invoice`), VAT-যুক্ত প্যাকেজে রিসেলার রিচার্জ (হিসাবরক্ষকের সিদ্ধান্ত, ব্লকার #২৬ — এখন সরাসরি প্রত্যাখ্যান), `wholesale_prepaid`/`isp_direct` মোড, কমিশন (`reseller_commissions`), wallet adjust, low-balance নীতি (`block_new`/`suspend_customers`), sub-reseller, রিসেলার-ভিত্তিক settings UI
-- [ ] Collector অ্যাপ (অফলাইন-first, settlement)
+- [~] Collector অ্যাপ (**PWA, এই Laravel অ্যাপেই**; কাগজের রসিদ লাগবে না — সিদ্ধান্ত ২০২৬-১২-০৬)
+  - [x] **ডিভাইস বাঁধা:** `user_devices` (secret শুধু ফোনের httpOnly cookie-তে, DB-তে hash); ফোন অনুরোধ → ISP অনুমোদন (নিজের ফোন নিজে নয়) → `/collector` খোলে; হারালে বন্ধ করলে সাথে সাথে দরজা বন্ধ; একজনের সর্বোচ্চ ৩টি ফোন; অন্যের secret কাজ করে না। অনুমতি `collector.use`, `devices.manage`; ISP-র পাতা `/admin/devices`। Test: `DeviceBindingTest` (৩টি); ডেমোতে ব্রাউজারে যাচাই
+  - [x] release-এ নতুন permission পুরনো ISP-র role-এ পৌঁছায় (`tenants:migrate` এখন `PermissionSync` চালায় ও cached rights মোছে)
+  - [x] **Collector backend + স্ক্রিন**: ISP কালেক্টর যোগ করে (নগদ সীমা, আলাদা `collector` cash account), কাস্টমার বরাদ্দ (রুটসহ) — `/admin/collectors`। কালেক্টরের ফোনে (`/collector`): হাতে নগদ বনাম সীমা, নিজের কাস্টমার ও বকেয়া, নগদ নেওয়া (idempotent `client_uuid`; সীমা ছুঁলে বন্ধ), আজকের তালিকা, নগদ জমা (settlement)। ISP-র দ্বিতীয় ব্যক্তি drawer/bank বেছে অনুমোদন করে (Dr drawer / Cr collector cash; ৳ কম আনলে বাকিটা কালেক্টরের হাতেই থাকে) বা আপত্তি জানায়। `collector/sync` (অফলাইন ব্যাচ, প্রতি লাইন আলাদা, একই ব্যাচ দুবার = একই উত্তর, ৭২ ঘণ্টার বেশি পুরনো নয়) হয়ে আছে। Test: `CollectorTest` (৫টি); ডেমোতে ব্রাউজারে যাচাই (৳৩০০ নেওয়া, সীমায় আটকানো, ৳২৯০ জমা, অনুমোদন → হাতে ৳১০)
+  - [ ] **বাকি:** ফোনে অফলাইন কিউ (IndexedDB) + service worker + manifest (ইনস্টলযোগ্য PWA), ফোনে `collector/sync` চালানো, রুট-ভিত্তিক দিন/বার, কালেক্টরের ছাড় (`collector.can_give_discount`), ফোন নম্বর মাস্কিং সিদ্ধান্ত (ব্লকার: কালেক্টর কি পূর্ণ নম্বর দেখবে?), কালেক্টর রিপোর্ট, দিনের শেষে settlement রিমাইন্ডার
 - [ ] Technician অ্যাপ (মৌলিক)
 - [ ] Maker-checker UI, role limits UI, access-review
 - [ ] Migration cutover টুল ও rollback
