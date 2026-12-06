@@ -32,15 +32,15 @@
 - [x] পুরনো central `users` migration পরিষ্কার (শুধু `sessions` থাকল)
 
 ## Phase 2: ISP Core ও Migration v1
-- [ ] Branch/Zone/POP; ইউজার/রোল UI (৯ রোল)
-- [ ] কাস্টমার (প্রোফাইল, KYC, ট্যাগ, স্ট্যাটাস, payment numbers) ও সার্চ
-- [ ] `connections`, প্যাকেজ ও effective-dated দাম, PPPoE username unique
-- [ ] Customer ID/ইনভয়েস নম্বর (`number_sequences`)
-- [ ] Admin শেল: নেভিগেশন গ্রুপ, global search, কাস্টমার লিস্ট/ডিটেইল
-- [ ] Migration v1: Excel/CSV, ম্যাপিং UI, normalize, dry-run, commit, undo
-- [ ] পূর্ণ ডেটা এক্সপোর্ট
-- [ ] Settings UI ও প্রিসেট
-- [ ] Business Target, Discount কাঠামো
+- [x] Branch/Zone/POP (UI সহ) ও ইউজার/রোল UI (৯ রোল, স্কোপসহ role, কাস্টম role)
+- [x] কাস্টমার: প্রোফাইল, স্ট্যাটাস+ইতিহাস, সার্চ, scope-সীমিত তালিকা, ট্যাগ, payment numbers, KYC আপলোড/অনুমোদন (খোলা অডিটে)
+- [x] `connections`, প্যাকেজ ও effective-dated দাম, PPPoE username unique
+- [x] Customer ID/ইনভয়েস নম্বর (`number_sequences`, লক-সহ, বার্ষিক রিসেট)
+- [x] Admin শেল: কাস্টমার লিস্ট/ডিটেইল, connection পেজ, হেডারে global search, নেভিগেশন
+- [x] Migration v1: Excel/CSV, ম্যাপিং UI, normalize (ফোন/বাংলা সংখ্যা/তারিখ/টাকা), dry-run + ত্রুটি CSV, chunked idempotent commit, বকেয়া `migration_balances`-এ, undo; ১০ হাজার সারি ~৩৫ সেকেন্ড। বাকি: রাউটার-ভিত্তিক username_scope ব্যতিক্রম, Bijoy রূপান্তর, রিসেলার ম্যাপ, reconcile রিপোর্ট
+- [x] পূর্ণ ডেটা এক্সপোর্ট (কাস্টমার+connection CSV, step-up ও অডিট)
+- [x] Settings UI ও প্রিসেট
+- [x] Business Target (অগ্রগতিসহ), Discount plan কাঠামো
 
 ## Phase 3: Network Layer ও Shadow
 - [ ] VPN/tunnel, `router_tunnels`, provisioning স্ক্রিপ্ট, health

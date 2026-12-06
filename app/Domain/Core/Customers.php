@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Core;
+
+use App\Domain\Encryption\TenantCipher;
+use App\Domain\Permissions\AuditLogger;
+use App\Domain\Permissions\Authorizer;
+use App\Domain\Permissions\FieldMask;
+use App\Domain\Permissions\PermissionException;
+use App\Domain\Permissions\ScopedQuery;
+use App\Domain\Settings\SettingsResolver;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Psr\Clock\ClockInterface;
+
+/** Customers and their connections: create, search, change status. Every call checks permission and writes the audit log. */
+final class Customers
+{
+    public const STATUSES = ['new', 'active', 'left', 'blocked'];
+
+    public function __construct(
+        private readonly Authorizer $authorizer,
+        private readonly AuditLogger $audit,
+        private readonly ScopedQuery $scoped,
+        private readonly NumberSequences $numbers,
+        private readonly SettingsResolver $settings,
+        private readonly TenantCipher $cipher,
+        private readonly ClockInterface $clock,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $data  name and phone are required; the rest are optional columns
+     * @return array{id: int, code: string}
+     */
+    public function create(int $actorId, array $data): array
+    {
+        $this->authorizer->ensure($actorId, 'customers.create');
+        $data += ['name' => '', 'phone' => ''];
+        if (trim((string) $data['name']) === '') {
+            throw new PermissionException('Name is required.');
+        }
+        $phone = PhoneNumber::normalize((string) $data['phone']) ?? throw new PermissionException('Phone must be a Bangladesh mobile number (01XXXXXXXXX).');
+        $alt = isset($data['phone_alt']) && $data['phone_alt'] !== '' ? (PhoneNumber::normalize((string) $data['phone_alt']) ?? throw new PermissionException('Second phone is not a valid mobile number.')) : null;
+        $type = $data['customer_type'] ?? 'individual';
+        if (! in_array($type, ['individual', 'corporate'], true)) {
+            throw new PermissionException('Customer type must be individual or corporate.');
+        }
+        $this->assertPlacement($data['branch_id'] ?? null, $data['zone_id'] ?? null, $data['pop_id'] ?? null);
+
+        return DB::connection('tenant')->transaction(function () use ($actorId, $data, $phone, $alt, $type): array {
+            $now = $this->now();
+            $code = $this->numbers->next('customer');
+            $id = (int) DB::connection('tenant')->table('customers')->insertGetId([
+                'uuid' => (string) Str::uuid(), 'code' => $code, 'name' => $data['name'], 'father_name' => $data['father_name'] ?? null,
+                'phone' => $phone, 'phone_alt' => $alt, 'email' => $data['email'] ?? null,
+                'nid_no_encrypted' => ($data['nid_no'] ?? '') === '' ? null : $this->cipher->encrypt((string) $data['nid_no']),
+                'customer_type' => $type, 'vat_bin' => $data['vat_bin'] ?? null,
+                'address' => $data['address'] ?? null, 'area' => $data['area'] ?? null,
+                'branch_id' => $data['branch_id'] ?? null, 'zone_id' => $data['zone_id'] ?? null, 'pop_id' => $data['pop_id'] ?? null,
+                'billing_mode' => (string) $this->settings->get('billing.mode'), 'status' => 'new', 'joined_at' => substr($now, 0, 10),
+                'tags' => json_encode($data['tags'] ?? []), 'notes' => $data['notes'] ?? null,
+                'created_by' => $actorId, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $this->history($id, null, 'new', null, $actorId);
+            $this->audit->record($actorId, 'customer.created', 'allowed', 'customer', $id, meta: ['code' => $code]);
+
+            return ['id' => $id, 'code' => $code];
+        });
+    }
+
+    /**
+     * Adds a connection. Billing type/cycle are copied from today's settings and stay on the row (the column is the truth).
+     *
+     * @return array{id: int}
+     */
+    public function addConnection(int $actorId, int $customerId, int $packageId, ?string $pppoeUsername = null, ?string $pppoePassword = null, ?int $popId = null, int $installationFeeMinor = 0): array
+    {
+        $this->authorizer->ensure($actorId, 'connections.create');
+        $customer = DB::connection('tenant')->table('customers')->where('id', $customerId)->first() ?? throw new PermissionException('Unknown customer.');
+        $package = DB::connection('tenant')->table('packages')->where('id', $packageId)->where('is_active', true)->whereNull('deleted_at')->first()
+            ?? throw new PermissionException('Unknown or inactive package.');
+        $username = $pppoeUsername === null ? null : mb_strtolower(trim($pppoeUsername));
+        if ($username === '') {
+            $username = null;
+        }
+        if ($username !== null && DB::connection('tenant')->table('connections')->where('pppoe_username', $username)->exists()) {
+            throw new PermissionException("PPPoE username {$username} is already in use.");
+        }
+        if ($package->type === 'pppoe' && $username === null) {
+            throw new PermissionException('A PPPoE package needs a PPPoE username.');
+        }
+
+        return DB::connection('tenant')->transaction(function () use ($actorId, $customer, $package, $username, $pppoePassword, $popId, $installationFeeMinor): array {
+            $now = $this->now();
+            $id = (int) DB::connection('tenant')->table('connections')->insertGetId([
+                'uuid' => (string) Str::uuid(), 'customer_id' => $customer->id, 'type' => $package->type, 'package_id' => $package->id,
+                'pop_id' => $popId ?? $customer->pop_id, 'pppoe_username' => $username,
+                'pppoe_password_encrypted' => $pppoePassword === null || $pppoePassword === '' ? null : $this->cipher->encrypt($pppoePassword),
+                'billing_type' => $package->billing_type_default ?? (string) $this->settings->get('billing.type'),
+                'billing_cycle' => (string) $this->settings->get('billing.cycle'),
+                'billing_day' => (int) $this->settings->get('billing.cycle_day'),
+                'status' => 'pending', 'installation_fee_minor' => $installationFeeMinor, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $this->audit->record($actorId, 'connection.created', 'allowed', 'connection', $id, meta: ['customer_id' => (int) $customer->id, 'package' => $package->code]);
+
+            return ['id' => $id];
+        });
+    }
+
+    public function setStatus(int $actorId, int $customerId, string $status, ?string $reason = null): void
+    {
+        $this->authorizer->ensure($actorId, 'customers.edit');
+        if (! in_array($status, self::STATUSES, true)) {
+            throw new PermissionException("Unknown customer status {$status}.");
+        }
+        DB::connection('tenant')->transaction(function () use ($actorId, $customerId, $status, $reason): void {
+            $row = DB::connection('tenant')->table('customers')->where('id', $customerId)->lockForUpdate()->first() ?? throw new PermissionException('Unknown customer.');
+            if ($row->status === $status) {
+                return;
+            }
+            $now = $this->now();
+            DB::connection('tenant')->table('customers')->where('id', $customerId)->update([
+                'status' => $status, 'left_at' => $status === 'left' ? substr($now, 0, 10) : null, 'updated_at' => $now,
+            ]);
+            $this->history($customerId, (string) $row->status, $status, $reason, $actorId);
+            $this->audit->record($actorId, 'customer.status_changed', 'allowed', 'customer', $customerId, meta: ['from' => $row->status, 'to' => $status]);
+        });
+    }
+
+    /**
+     * One search box: name, phone, customer code or PPPoE username. The caller's scopes (branch, zone…) are applied.
+     *
+     * @return array{data: array<int, array<string, mixed>>, next_cursor: ?int}
+     */
+    public function search(int $actorId, ?string $term = null, ?string $status = null, int $limit = 25, ?int $afterId = null): array
+    {
+        $this->authorizer->ensure($actorId, 'customers.view', readOnly: true);
+        $q = DB::connection('tenant')->table('customers');
+        $this->scoped->apply($q, $actorId, 'customers.view');
+        if ($status !== null && $status !== '') {
+            $q->where('status', $status);
+        }
+        $term = trim((string) $term);
+        if ($term !== '') {
+            $phone = PhoneNumber::normalize($term);
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
+            $q->where(function ($w) use ($term, $phone, $like): void {
+                $w->where('code', $term)->orWhere('name', 'like', $like)
+                    ->orWhereIn('id', DB::connection('tenant')->table('connections')->select('customer_id')->where('pppoe_username', mb_strtolower($term)));
+                if ($phone !== null) {
+                    $w->orWhere('phone', $phone)->orWhere('phone_alt', $phone);
+                } elseif (ctype_digit($term)) {
+                    $w->orWhere('phone', 'like', $term.'%');
+                }
+            });
+        }
+        if ($afterId !== null) {
+            $q->where('id', '<', $afterId);
+        }
+        $limit = max(1, min(100, $limit));
+        $rows = $q->orderByDesc('id')->limit($limit + 1)->get();
+        $more = $rows->count() > $limit;
+        $rows = $rows->take($limit);
+
+        return [
+            'data' => $rows->map(fn ($c): array => [
+                'id' => (int) $c->id, 'code' => $c->code, 'name' => $c->name, 'phone' => FieldMask::phone((string) $c->phone),
+                'area' => $c->area, 'status' => $c->status, 'joined_at' => $c->joined_at,
+            ])->values()->all(),
+            'next_cursor' => $more && $rows->last() !== null ? (int) $rows->last()->id : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function show(int $actorId, int $customerId): array
+    {
+        $this->authorizer->ensure($actorId, 'customers.view', readOnly: true);
+        $q = DB::connection('tenant')->table('customers')->where('id', $customerId);
+        $c = $this->scoped->apply($q, $actorId, 'customers.view')->first() ?? throw new PermissionException('Customer not found.');
+        $connections = DB::connection('tenant')->table('connections')->join('packages', 'packages.id', '=', 'connections.package_id')
+            ->where('connections.customer_id', $customerId)
+            ->get(['connections.id', 'connections.type', 'connections.pppoe_username', 'connections.status', 'connections.service_level', 'connections.billing_type', 'packages.name as package', 'packages.price_minor']);
+        $history = DB::connection('tenant')->table('customer_status_history')->where('customer_id', $customerId)->orderByDesc('id')->limit(20)->get(['from_status', 'to_status', 'reason', 'created_at']);
+
+        return [
+            'id' => (int) $c->id, 'code' => $c->code, 'name' => $c->name, 'father_name' => $c->father_name,
+            'phone' => FieldMask::phone((string) $c->phone), 'phone_alt' => $c->phone_alt === null ? null : FieldMask::phone((string) $c->phone_alt),
+            'email' => $c->email, 'address' => $c->address, 'area' => $c->area, 'customer_type' => $c->customer_type,
+            'status' => $c->status, 'joined_at' => $c->joined_at, 'billing_mode' => $c->billing_mode, 'notes' => $c->notes,
+            'tags' => json_decode((string) $c->tags, true) ?: [],
+            'connections' => $connections->map(fn ($x): array => [
+                'id' => (int) $x->id, 'type' => $x->type, 'pppoe_username' => $x->pppoe_username, 'status' => $x->status,
+                'service_level' => $x->service_level, 'billing_type' => $x->billing_type, 'package' => $x->package, 'price_minor' => (int) $x->price_minor,
+            ])->values()->all(),
+            'history' => $history->map(fn ($h): array => (array) $h)->values()->all(),
+        ];
+    }
+
+    private function assertPlacement(?int $branchId, ?int $zoneId, ?int $popId): void
+    {
+        $db = DB::connection('tenant');
+        if ($zoneId !== null && ($branchId === null || ! $db->table('zones')->where('id', $zoneId)->where('branch_id', $branchId)->exists())) {
+            throw new PermissionException('That zone does not belong to the chosen branch.');
+        }
+        if ($popId !== null && ($zoneId === null || ! $db->table('pops')->where('id', $popId)->where('zone_id', $zoneId)->exists())) {
+            throw new PermissionException('That POP does not belong to the chosen zone.');
+        }
+        if ($branchId !== null && ! $db->table('branches')->where('id', $branchId)->exists()) {
+            throw new PermissionException('Unknown branch.');
+        }
+    }
+
+    private function history(int $customerId, ?string $from, string $to, ?string $reason, int $by): void
+    {
+        DB::connection('tenant')->table('customer_status_history')->insert([
+            'customer_id' => $customerId, 'from_status' => $from, 'to_status' => $to, 'reason' => $reason, 'by_user' => $by, 'created_at' => $this->now(),
+        ]);
+    }
+
+    private function now(): string
+    {
+        return $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    }
+}

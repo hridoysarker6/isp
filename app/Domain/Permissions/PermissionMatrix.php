@@ -105,6 +105,8 @@ final class PermissionMatrix
         'settings.reseller' => 'FL------V', 'settings.ui_branding' => 'FL-------', 'settings.security' => 'F-------V',
         'users.manage' => 'FL-------', 'roles.manage' => 'F--------', 'audit.view' => 'FL------F', 'audit.export' => 'F-------L',
         'data.backup_export' => 'F--------', 'saas.billing.view' => 'FVV------',
+        // ৪.১০ ISP structure and catalogue
+        'org.manage' => 'FL-------', 'packages.view' => 'FFVVVVVVV', 'packages.manage' => 'FL-------',
     ];
 
     /** @return list<string> */

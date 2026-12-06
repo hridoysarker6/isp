@@ -17,9 +17,10 @@ interface Row {
     email: string;
     status: string;
     last_login_at: string | null;
-    roles: { code: string; name: string }[];
+    roles: { code: string; name: string; scopes: string[] }[];
 }
-defineProps<{ users: Row[]; roles: { code: string; name: string }[] }>();
+interface Named { id: number; name: string }
+defineProps<{ users: Row[]; options: { roles: { code: string; name: string }[]; branches: Named[]; zones: Named[]; pops: Named[] } }>();
 
 const { t } = useI18n();
 const page = usePage();
@@ -33,6 +34,13 @@ const confirm = useForm({ current_password: '' });
 const confirmPassword = () => confirm.post(route('step-up'), { preserveScroll: true, onSuccess: () => confirm.reset() });
 
 const toggle = (u: Row) => router.patch(route('admin.users.status', { user: u.id }), { active: u.status !== 'active' }, { preserveScroll: true });
+
+const rolesFor = ref<number | null>(null);
+const grant = useForm({ role: 'support', scope_type: 'all', scope_id: '' as number | '' });
+const doGrant = (id: number) =>
+    grant.post(route('admin.users.roles.assign', { user: id }), { preserveScroll: true, onSuccess: () => grant.reset('scope_id') });
+const revoke = (id: number, role: string) => router.delete(route('admin.users.roles.revoke', { user: id, role }), { preserveScroll: true });
+const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
 
 const resetFor = ref<number | null>(null);
 const reset = useForm({ password: '' });
@@ -77,7 +85,7 @@ const doReset = (id: number) =>
                         <div class="grid gap-1">
                             <Label for="role">{{ t('Role') }}</Label>
                             <select id="role" v-model="form.role" class="h-9 rounded-md border bg-background px-2 text-sm">
-                                <option v-for="r in roles" :key="r.code" :value="r.code">{{ r.name }}</option>
+                                <option v-for="r in options.roles" :key="r.code" :value="r.code">{{ r.name }}</option>
                             </select>
                             <InputError :message="form.errors.role" />
                         </div>
@@ -98,14 +106,36 @@ const doReset = (id: number) =>
                             <div>
                                 <div class="font-medium">{{ u.name }} <span class="text-sm font-normal text-muted-foreground">{{ u.email }}</span></div>
                                 <div class="mt-1 flex flex-wrap gap-1">
-                                    <Badge v-for="r in u.roles" :key="r.code" variant="secondary">{{ r.name }}</Badge>
+                                    <Badge v-for="r in u.roles" :key="r.code" variant="secondary">
+                                        {{ r.name }}<span v-if="r.scopes.some((s) => s !== 'all')" class="ml-1 opacity-70">({{ r.scopes.join(', ') }})</span>
+                                    </Badge>
                                     <Badge :variant="u.status === 'active' ? 'default' : 'destructive'">{{ u.status }}</Badge>
                                 </div>
                             </div>
                             <div class="flex gap-2">
+                                <Button size="sm" variant="outline" @click="rolesFor = rolesFor === u.id ? null : u.id">{{ t('Roles') }}</Button>
                                 <Button size="sm" variant="outline" @click="resetFor = resetFor === u.id ? null : u.id">{{ t('Reset password') }}</Button>
                                 <Button size="sm" variant="outline" @click="toggle(u)">{{ u.status === 'active' ? t('Disable') : t('Enable') }}</Button>
                             </div>
+                        </div>
+                        <div v-if="rolesFor === u.id" class="mt-3 space-y-3 border-t pt-3">
+                            <div v-for="r in u.roles" :key="r.code" class="flex items-center gap-2 text-sm">
+                                <span class="w-40">{{ r.name }}</span><span class="text-muted-foreground">{{ r.scopes.join(', ') }}</span>
+                                <Button size="sm" variant="ghost" class="ml-auto" @click="revoke(u.id, r.code)">{{ t('Remove') }}</Button>
+                            </div>
+                            <form class="flex flex-wrap items-end gap-2" @submit.prevent="doGrant(u.id)">
+                                <select v-model="grant.role" :class="sel"><option v-for="r in options.roles" :key="r.code" :value="r.code">{{ r.name }}</option></select>
+                                <select v-model="grant.scope_type" :class="sel" @change="grant.scope_id = ''">
+                                    <option value="all">{{ t('Everywhere') }}</option><option value="branch">{{ t('One branch') }}</option>
+                                    <option value="zone">{{ t('One area') }}</option><option value="pop">{{ t('One POP') }}</option>
+                                </select>
+                                <select v-if="grant.scope_type !== 'all'" v-model="grant.scope_id" :class="sel">
+                                    <option value="">—</option>
+                                    <option v-for="x in grant.scope_type === 'branch' ? options.branches : grant.scope_type === 'zone' ? options.zones : options.pops" :key="x.id" :value="x.id">{{ x.name }}</option>
+                                </select>
+                                <Button size="sm" :disabled="grant.processing">{{ t('Add role') }}</Button>
+                            </form>
+                            <InputError :message="grant.errors.role || grant.errors.scope_id" />
                         </div>
                         <form v-if="resetFor === u.id" class="mt-3 flex max-w-md gap-2" @submit.prevent="doReset(u.id)">
                             <Input v-model="reset.password" placeholder="New temporary password" />

@@ -13,13 +13,12 @@ use App\Domain\Saas\LimitReached;
 use App\Domain\Saas\ReadOnlyMode;
 use App\Domain\Tenancy\Http\IdentifyTenant;
 use App\Http\Middleware\HandleInertiaRequests;
-use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -35,8 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['session.valid' => EnsureSessionIsValid::class]);
         // The tenant must be known before sign-in checks and before rate limits (both read tenant settings).
-        $middleware->prependToPriorityList(before: Authenticate::class, prepend: IdentifyTenant::class);
-        $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: IdentifyTenant::class);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: IdentifyTenant::class);
         $middleware->prepend(CorrelationId::class); // first thing on every request
         $middleware->web(append: [
             HandleInertiaRequests::class,

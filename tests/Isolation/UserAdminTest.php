@@ -7,10 +7,13 @@ use App\Domain\Auth\TenantUser;
 use App\Domain\Auth\UserAdministration;
 use App\Domain\Permissions\PermissionException;
 use App\Domain\Permissions\StepUp;
+use App\Domain\Tenancy\Http\IdentifyTenant;
 use App\Domain\Tenancy\Models\Tenant;
 use App\Domain\Tenancy\Provisioning\ProvisioningInput;
 use App\Domain\Tenancy\Provisioning\TenantRegistrar;
 use App\Domain\Tenancy\TenantContext;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Psr\Clock\ClockInterface;
@@ -57,7 +60,7 @@ it('asks for the password again before changing staff, then creates a user who m
 
 it('lists staff with their roles and shows the audit log to an owner', function () {
     $this->actingAs($this->owner)->withSession($this->session)->get(($this->url)('admin/users'))
-        ->assertInertia(fn ($p) => $p->component('admin/Users')->has('users', 1)->has('roles'));
+        ->assertInertia(fn ($p) => $p->component('admin/Users')->has('users', 1)->has('options.roles'));
     $this->actingAs($this->owner)->withSession($this->session)->get(($this->url)('admin/audit'))
         ->assertInertia(fn ($p) => $p->component('admin/Audit')->has('logs'));
 });
@@ -100,4 +103,45 @@ it('resets a password and forces a change; a manager cannot touch the owner', fu
     uaIn($this->t, fn () => app(StepUp::class)->grant($mgr->id));
     expect(fn () => uaIn($this->t, fn () => app(UserAdministration::class)->resetPassword($mgr->id, $this->owner->id, 'x-long-password-12')))
         ->toThrow(PermissionException::class);
+});
+
+it('gives a scoped role, shows it, and takes it away again', function () {
+    uaIn($this->t, fn () => app(StepUp::class)->grant($this->owner->id));
+    $branch = uaIn($this->t, fn () => DB::connection('tenant')->table('branches')->insertGetId(['code' => 'DHK', 'name' => 'Dhaka', 'is_active' => true]));
+    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/users'), ['name' => 'Rina', 'email' => 'rina@ua-a.test', 'role' => 'support', 'password' => 'temporary-pass-123']);
+    $rina = uaIn($this->t, fn () => TenantUser::query()->where('email', 'rina@ua-a.test')->firstOrFail());
+
+    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)("admin/users/{$rina->id}/roles"), ['role' => 'collector', 'scope_type' => 'branch', 'scope_id' => $branch])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->withSession($this->session)->get(($this->url)('admin/users'))
+        ->assertInertia(fn ($p) => $p->where('users.1.roles.1.scopes.0', 'branch: Dhaka'));
+    // a branch scope without an id is refused
+    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)("admin/users/{$rina->id}/roles"), ['role' => 'operator', 'scope_type' => 'branch'])
+        ->assertSessionHasErrors('scope_id');
+
+    $this->actingAs($this->owner)->withSession($this->session)->delete(($this->url)("admin/users/{$rina->id}/roles/collector"))->assertSessionHasNoErrors();
+    expect(uaIn($this->t, fn () => DB::connection('tenant')->table('user_scopes')->where('user_id', $rina->id)->where('scope_type', 'branch')->count()))->toBe(0);
+});
+
+it('shows the role matrix and lets only custom roles be edited', function () {
+    uaIn($this->t, fn () => app(StepUp::class)->grant($this->owner->id));
+    $this->actingAs($this->owner)->withSession($this->session)->get(($this->url)('admin/roles?role=manager'))
+        ->assertInertia(fn ($p) => $p->component('admin/Roles')->where('role.code', 'manager')->where('role.is_system', true)->has('roles', 9)->has('role.modules')->has('role.limits'));
+
+    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/roles'), ['from' => 'support', 'code' => 'night_desk', 'name' => 'Night desk'])->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->withSession($this->session)->put(($this->url)('admin/roles/night_desk/permission'), ['permission' => 'packages.view', 'grade' => 'view'])->assertSessionHasNoErrors();
+    expect(uaIn($this->t, fn () => DB::connection('tenant')->table('role_permissions')->join('roles', 'roles.id', '=', 'role_permissions.role_id')
+        ->where('roles.code', 'night_desk')->where('permission', 'packages.view')->value('grade')))->toBe('view');
+    $this->actingAs($this->owner)->withSession($this->session)->put(($this->url)('admin/roles/night_desk/permission'), ['permission' => 'packages.view', 'grade' => ''])->assertSessionHasNoErrors();
+    $this->actingAs($this->owner)->withSession($this->session)->put(($this->url)('admin/roles/night_desk/limit'), ['key' => 'promise_days', 'value' => 2])->assertSessionHasNoErrors();
+
+    // a system template is not editable
+    $this->actingAs($this->owner)->withSession($this->session)->put(($this->url)('admin/roles/manager/permission'), ['permission' => 'packages.view', 'grade' => 'view'])->assertSessionHasErrors();
+});
+
+it('works out which ISP a request belongs to before it looks the signed-in user up', function () {
+    // tests sign in with actingAs, which hides this; a real browser session loads the user from the tenant DB
+    $order = array_values(app(Kernel::class)->getMiddlewarePriority());
+    expect(array_search(IdentifyTenant::class, $order, true))
+        ->toBeLessThan(array_search(AuthenticatesRequests::class, $order, true));
 });

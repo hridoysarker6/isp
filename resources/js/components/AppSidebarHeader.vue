@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useI18n } from '@/lib/i18n';
 import type { BreadcrumbItemType } from '@/types';
+import { router } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 defineProps<{
     breadcrumbs?: BreadcrumbItemType[];
 }>();
+
+const { t } = useI18n();
+const term = ref('');
+// one box for every page: jumps to the customer list filtered by name, phone, ID or PPPoE username
+const go = () => {
+    if (term.value.trim() !== '') router.get(route('customers.index'), { q: term.value.trim() });
+};
 </script>
 
 <template>
@@ -34,5 +44,8 @@ defineProps<{
                 </Breadcrumb>
             </template>
         </div>
+        <form class="ml-auto" @submit.prevent="go">
+            <input v-model="term" type="search" :placeholder="t('Search customers…')" class="h-8 w-44 rounded-md border bg-background px-2 text-sm md:w-64" />
+        </form>
     </header>
 </template>

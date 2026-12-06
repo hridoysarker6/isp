@@ -87,14 +87,40 @@ final class UserAdministration
     public function list(int $actorId): array
     {
         $this->authorizer->ensure($actorId, 'users.manage', readOnly: true);
-        $roles = DB::connection('tenant')->table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')
-            ->select('user_roles.user_id', 'roles.code', 'roles.name')->get()->groupBy('user_id');
+        $db = DB::connection('tenant');
+        $roles = $db->table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')
+            ->select('user_roles.user_id', 'user_roles.role_id', 'roles.code', 'roles.name')->get()->groupBy('user_id');
+        $names = [
+            'branch' => $db->table('branches')->pluck('name', 'id')->all(),
+            'zone' => $db->table('zones')->pluck('name', 'id')->all(),
+            'pop' => $db->table('pops')->pluck('name', 'id')->all(),
+        ];
+        $scopes = $db->table('user_scopes')->get()->groupBy(fn ($s): string => $s->user_id.':'.$s->role_id);
 
-        return DB::connection('tenant')->table('users')->orderBy('name')->get()->map(fn ($u): array => [
+        return $db->table('users')->orderBy('name')->get()->map(fn ($u): array => [
             'id' => (int) $u->id, 'name' => $u->name, 'email' => $u->email, 'status' => $u->status,
             'last_login_at' => $u->last_login_at,
-            'roles' => ($roles[$u->id] ?? collect())->map(fn ($r): array => ['code' => $r->code, 'name' => $r->name])->values()->all(),
+            'roles' => ($roles[$u->id] ?? collect())->map(fn ($r): array => [
+                'code' => $r->code, 'name' => $r->name,
+                'scopes' => ($scopes[$u->id.':'.$r->role_id] ?? collect())->map(fn ($s): string => $s->scope_type === 'all' || $s->scope_id === 0
+                    ? (string) $s->scope_type
+                    : $s->scope_type.': '.($names[$s->scope_type][$s->scope_id] ?? '#'.$s->scope_id))->values()->all(),
+            ])->values()->all(),
         ])->values()->all();
+    }
+
+    /** @return array<string, mixed> branches/zones/pops and assignable roles for the scope pickers */
+    public function options(int $actorId): array
+    {
+        $this->authorizer->ensure($actorId, 'users.manage', readOnly: true);
+        $db = DB::connection('tenant');
+
+        return [
+            'roles' => $db->table('roles')->orderByDesc('rank')->orderBy('name')->get(['code', 'name', 'rank'])->all(),
+            'branches' => $db->table('branches')->where('is_active', true)->orderBy('name')->get(['id', 'name'])->all(),
+            'zones' => $db->table('zones')->where('is_active', true)->orderBy('name')->get(['id', 'name'])->all(),
+            'pops' => $db->table('pops')->where('is_active', true)->orderBy('name')->get(['id', 'name'])->all(),
+        ];
     }
 
     private function assertCanManage(int $actorId, int $targetId): void
