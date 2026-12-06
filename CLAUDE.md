@@ -3,10 +3,10 @@
 Multi-tenant ISP billing and network automation SaaS. Plan lives in `docs/`.
 
 ## Stack
-Laravel 13, PHP 8.5, MySQL 8, Redis (queue/cache/lock, `predis` client), Inertia + Vue 3 + Tailwind (admin UI), MikroTik API (RouterOS), FreeRADIUS (later phase). Decisions: docs/adr/.
+Laravel 13, PHP 8.6, MySQL 8, Redis (queue/cache/lock, `predis` client), Inertia + Vue 3 + Tailwind (admin UI), MikroTik API (RouterOS), FreeRADIUS (later phase). Decisions: docs/adr/.
 
 ## Local development
-- Windows + jojo server (`D:\server`): site `isp.test`, PHP 8.5.12, MySQL 8.4, Redis 5, Mailpit. Queue and scheduler run as jojo workers (`queue:work`, `schedule:work`). PHP CLI needs the stack's ini (`PHPRC=D:\server\etc\php\8.5.12`).
+- Windows + jojo server (`D:\server`): site `isp.test`, PHP 8.6.0, MySQL 8.4, Redis 5, Mailpit. Queue and scheduler run as jojo workers (`queue:work`, `schedule:work`). PHP CLI needs the stack's ini (`PHPRC=D:\server\etc\php\8.6.0`).
 - No `pcntl`/`posix` on Windows: Horizon and job timeouts only run on Linux (CI, staging, production). Do not treat queue behaviour as verified until CI passes. See docs/adr/0003-dev-environment.md.
 
 ## Architecture rules

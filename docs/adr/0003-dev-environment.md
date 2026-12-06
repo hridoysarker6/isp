@@ -7,7 +7,7 @@
 ## প্রেক্ষাপট
 ডেভেলপারের মেশিন Windows। সেখানে jojo server (`D:\server`) আগে থেকে চলছে, যা দেয়: nginx 1.26, PHP 8.5.12 (FPM, পোর্ট 9000), MySQL 8.4.2, Redis 5.0.14.1, Mailpit, mkcert SSL, `.test` TLD, আর প্রতি সাইটের জন্য worker (queue, scheduler; autostart)। Production হবে Linux।
 
-২০২৬-১২-০৫-এ যাচাই করা: stack-এর `php.ini` দিয়ে PHP 8.5-এ দরকারি extension লোড হয় (pdo_mysql, mbstring, intl, openssl, sodium, gd, zip, curl, bcmath, fileinfo)। নেই: `pcntl`, `posix` (Windows PHP-তে কখনো থাকে না), `redis` (phpredis)।
+২০২৬-১২-০৫-এ যাচাই করা: stack-এর `php.ini` দিয়ে PHP 8.6-এ দরকারি extension লোড হয় (pdo_mysql, mbstring, intl, openssl, sodium, gd, zip, curl, bcmath, fileinfo)। নেই: `pcntl`, `posix` (Windows PHP-তে কখনো থাকে না), `redis` (phpredis)।
 
 ## সিদ্ধান্ত
 **লোকাল development jojo server-এ। Linux-নির্ভর সবকিছু (Horizon, job timeout, Redis 7) CI ও staging-এ যাচাই।**
@@ -41,7 +41,7 @@
 | RouterOS ল্যাব | CHR লাগবে | P3-তে CHR VirtualBox/Hyper-V-এ বা আলাদা সার্ভারে (roadmap P0 ল্যাব) |
 
 ### CI ও অন্যান্য পরিবেশ
-- CI Linux-এ: PHP 8.5, MySQL 8.4, Redis 7। চালায়: Pint, PHPStan, Pest (isolation স্যুট সহ), Horizon-নির্ভর ও timeout টেস্ট, OpenAPI diff, event schema টেস্ট, migration dry-run (roadmap §৬)।
+- CI Linux-এ: PHP 8.6, MySQL 8.4, Redis 7। চালায়: Pint, PHPStan, Pest (isolation স্যুট সহ), Horizon-নির্ভর ও timeout টেস্ট, OpenAPI diff, event schema টেস্ট, migration dry-run (roadmap §৬)।
 - Git repo ও CI প্রদানকারী (যেমন GitHub Actions) scaffold-এর সাথে ঠিক হবে।
 - Staging ও production: Linux, PHP-FPM, Horizon (supervisor-এর অধীনে)। Hosting এখনো খোলা (roadmap P0; NID ডেটা কোথায় রাখা যাবে তা আইনি প্রশ্ন খ.৪-এর উত্তরের ওপর নির্ভর করে)।
 

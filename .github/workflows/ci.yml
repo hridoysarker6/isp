@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+      DB_DATABASE: isp_central
+      REDIS_HOST: 127.0.0.1
+      TENANCY_DB_USER_HOST: '%'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: pdo_mysql, mbstring, intl, sodium
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: composer install --no-interaction --prefer-dist
+      - run: npm ci
+      - run: cp .env.example .env && php artisan key:generate
+      - run: mysql -h127.0.0.1 -uroot -e "CREATE DATABASE isp_central; CREATE DATABASE isp_testing;"
+      - run: npm run build
+
+      - name: Pint
+        run: vendor/bin/pint --test
+      - name: Larastan
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+      - name: ESLint
+        run: npx eslint . --max-warnings=0
+      - name: vue-tsc
+        run: npx vue-tsc --noEmit
+
+      # Isolation suite must be green before merge (ADR-0002); queue/Horizon behaviour is only verified here, on Linux (ADR-0003).
+      - name: Pest (all suites incl. Isolation)
+        run: vendor/bin/pest

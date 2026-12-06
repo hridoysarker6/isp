@@ -69,6 +69,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Date used for business rules (effective dates, business_date). Stored times stay UTC.
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'Asia/Dhaka'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

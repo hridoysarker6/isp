@@ -40,6 +40,14 @@ return [
             'report' => false,
         ],
 
+        // Tenant-scoped disk; root is rewritten per tenant to tenants/{uuid} by TenantContext.
+        'tenant' => [
+            'driver' => 'local',
+            'root' => storage_path('app/tenants/_none'),
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
