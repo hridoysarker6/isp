@@ -55,6 +55,8 @@ jobs:
         run: npx eslint . --max-warnings=0
       - name: vue-tsc
         run: npx vue-tsc --noEmit
+      - name: OpenAPI document matches the routes
+        run: php artisan api:openapi --check
 
       # Isolation suite must be green before merge (ADR-0002); queue/Horizon behaviour is only verified here, on Linux (ADR-0003).
       - name: Pest (all suites incl. Isolation)

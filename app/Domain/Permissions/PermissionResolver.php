@@ -60,7 +60,8 @@ final class PermissionResolver
             }
         }
 
-        if (PermissionMatrix::requiresStepUp($permission) && ! $this->stepUp->isFresh($userId)) {
+        // Looking is not the sensitive part; step-up guards the change itself.
+        if (! $readOnly && PermissionMatrix::requiresStepUp($permission) && ! $this->stepUp->isFresh($userId)) {
             return new Decision(Outcome::NeedsStepUp, 'step_up_required');
         }
 
@@ -83,6 +84,28 @@ final class PermissionResolver
     public function maxRank(int $userId): int
     {
         return $this->profile($userId)['max_rank'];
+    }
+
+    /**
+     * Scopes of every role of the user that grants this permission (for list filtering).
+     *
+     * @return list<array{type: string, id: int}>
+     */
+    public function scopesFor(int $userId, string $permission): array
+    {
+        $profile = $this->profile($userId);
+        $out = [];
+        foreach ($profile['roles'] as $roleId) {
+            $grade = $profile['grants'][$roleId][$permission] ?? null;
+            if ($grade === null || (Grade::from($grade) === Grade::View && ! PermissionMatrix::isRead($permission))) {
+                continue;
+            }
+            foreach ($profile['scopes'][$roleId] ?? [] as $scope) {
+                $out[] = $scope;
+            }
+        }
+
+        return $out;
     }
 
     /** @return list<string> */

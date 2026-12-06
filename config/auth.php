@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Auth\TenantUser;
+use App\Domain\Platform\PlatformUser;
 
 return [
 
@@ -44,6 +45,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Our own staff on the central host; never mixed with any ISP's users.
+        'platform' => [
+            'driver' => 'session',
+            'provider' => 'platform_users',
+        ],
     ],
 
     /*
@@ -67,6 +73,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => TenantUser::class,
+        ],
+        'platform_users' => [
+            'driver' => 'eloquent',
+            'model' => PlatformUser::class,
         ],
 
         // 'users' => [

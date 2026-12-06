@@ -1,0 +1,98 @@
+# সম্পূর্ণ Task List (অবস্থা: ২০২৬-১২-০৬, Phase 1 কোড-সম্পূর্ণ; বাকি শুধু deployment-নির্ভর ও পিছিয়ে-রাখা আইটেম)
+
+চিহ্ন: [x] শেষ · [~] আংশিক · [ ] বাকি। বিস্তারিত বর্ণনা [02-roadmap.md](02-roadmap.md)-এ।
+
+## Phase 1: Foundation Kernel
+- [x] Laravel 13 / PHP 8.6 প্রকল্প, Vue starter kit, Pint/Larastan/Pest/vue-tsc, CI ফাইল
+- [x] Central DB, tenant provisioning (৬ ধাপ, idempotent)
+- [x] নিজস্ব tenancy লেয়ার ও isolation টেস্ট (HTTP, queue, cache)
+- [x] Money/Ledger কর্নেল
+- [x] Event outbox
+- [x] Settings registry
+- [x] Permission ইঞ্জিন (roles, scopes, limits, step-up, approval, audit)
+- [x] Envelope encryption (rotation, re-encrypt, crypto-shredding)
+- [x] Auth লগইন (lockout, session-tenant bind, forced password change)
+- [x] UI শেল (sidebar, dashboard, Teal-Slate theme, light/dark)
+- [x] User ব্যবস্থাপনা (staff তৈরি, disable/enable, admin password reset, step-up পুনঃযাচাই, plan-অনুযায়ী staff সীমা) ও অডিট লগ পেজ
+- [ ] 2FA, OTP, ডিভাইস নিবন্ধন, token abilities (ব্যবহারকারীর সিদ্ধান্তে পিছিয়ে রাখা; Collector/Technician অ্যাপের আগে লাগবে)
+- [x] API কর্নেল: RFC 7807, `Idempotency-Key`, cursor pagination, rate limit (tenant-ভিত্তিক সেটিং), correlation id, OpenAPI জেনারেশন + CI চেক
+- [x] SaaS plan/subscription/usage snapshot ও read-only মোড (টাকা-প্রবেশ ও reactivation রুট খোলা), feature flag
+- [x] `operating_mode` (shadow/live), `SideEffectGuard`, `shadow_command_log`, audited মোড-বদল
+- [x] Central admin (আলাদা host ও guard, ভূমিকা-ভিত্তিক) ও impersonation (read-only, ৩০ মিনিট, এক-বার-ব্যবহারযোগ্য লিংক, tenant audit-এ দৃশ্যমান)
+- [x] i18n (bn/en), টাইমজোন, বাংলা ফন্ট স্ট্যাক, সংখ্যা/তারিখ ফরম্যাট (মেনু ও প্রধান পেজ বাংলায়; বাকি পেজ মডিউলের সাথে)
+- [~] Observability: structured JSON log + correlation_id + `/health` হয়েছে। **বাকি (deployment):** error tracking (Sentry), Horizon (শুধু Linux), মেট্রিক ড্যাশবোর্ড
+- [x] Per-tenant backup/restore (ডেটা-key সহ, checksum, অন্য ISP-র ব্যাকআপ প্রত্যাখ্যান)
+- [x] Tenant-প্রতি queue concurrency সীমা, scheduler fan-out `tenants:run`
+- [~] `central` cache store ও `money_accounts` হয়েছে। **বাকি:** Broadcast channel auth (Reverb আসার সময়, Phase 7a)
+- [x] `ledger:verify` জব, events/idempotency retention pruning
+- [~] Permission ইন্টিগ্রেশন: Gate, ScopedQuery, feature flag, field masking, data_access_logs, platform matrix, `expireOverdue` শিডিউল হয়েছে। **বাকি:** reseller/customer matrix (Phase 6/7a), approval নোটিফিকেশন (SMS/মেইল থাকলে)
+- [ ] আরও encrypted column নিবন্ধন (মডিউল আসার সাথে), production master key/KMS ও rotation রানবুক
+- [x] White-label ভিত্তি: tenant-ভিত্তিক accent রং, logo URL, display name (settings)
+- [ ] CI GitHub-এ চালিয়ে যাচাই, জুজু `isp.test` সাইট PHP 8.6 সেটআপ, git commit
+- [x] পুরনো central `users` migration পরিষ্কার (শুধু `sessions` থাকল)
+
+## Phase 2: ISP Core ও Migration v1
+- [ ] Branch/Zone/POP; ইউজার/রোল UI (৯ রোল)
+- [ ] কাস্টমার (প্রোফাইল, KYC, ট্যাগ, স্ট্যাটাস, payment numbers) ও সার্চ
+- [ ] `connections`, প্যাকেজ ও effective-dated দাম, PPPoE username unique
+- [ ] Customer ID/ইনভয়েস নম্বর (`number_sequences`)
+- [ ] Admin শেল: নেভিগেশন গ্রুপ, global search, কাস্টমার লিস্ট/ডিটেইল
+- [ ] Migration v1: Excel/CSV, ম্যাপিং UI, normalize, dry-run, commit, undo
+- [ ] পূর্ণ ডেটা এক্সপোর্ট
+- [ ] Settings UI ও প্রিসেট
+- [ ] Business Target, Discount কাঠামো
+
+## Phase 3: Network Layer ও Shadow
+- [ ] VPN/tunnel, `router_tunnels`, provisioning স্ক্রিপ্ট, health
+- [ ] `NetworkDriver`, MikroTik driver, FakeDriver
+- [ ] Router CRUD, circuit breaker, fail-open
+- [ ] `network_commands` outbox
+- [ ] PPPoE secret/profile/pool সিঙ্ক, সেশন মনিটর, `session_history`, usage
+- [ ] Read-only discovery
+- [ ] CGNAT/NAT লগ
+- [ ] ShadowModeGuard, `write_owner`, shadow_command_log
+- [ ] Reconciliation জব ও রিপোর্ট
+- [ ] Router snapshot ও rollback
+- [ ] নেটওয়ার্ক UI
+
+## Phase 4: Billing, Payments, SMS
+- [ ] সাইকেল/proration/VAT/রাউন্ডিং
+- [ ] ইনভয়েস-ভিত্তিক বিলিং, credit note, void, write-off, ছাড়
+- [ ] আয় স্বীকৃতি জব
+- [ ] কর: VAT, উৎসে কর কর্তন
+- [ ] Recharge মডেল
+- [ ] `PaymentService::receive`, reversal, refund
+- [ ] `money_accounts`, কাউন্টার teller session, রসিদ
+- [ ] `incoming_payments`, MatchingEngine, unmatched কিউ
+- [ ] SMS-forward অ্যাপ, parser (bKash/Nagad), ব্যালান্স-চেইন
+- [ ] স্টেটমেন্ট CSV reconcile
+- [ ] SMS সিস্টেম (gateway, টেমপ্লেট বাংলা, outbox, ক্রেডিট)
+- [ ] Billing conversion, reminder সময়সূচি
+- [ ] বিলিং/পেমেন্ট UI
+- [ ] Income/Expense/Statement রিপোর্ট
+
+## Phase 5: Service Automation
+- [ ] `connection_holds`, ServiceStateResolver, reevaluate
+- [ ] Escalation ladder, EvaluateDue/Expiry, reactivation
+- [ ] Promise-to-pay, exemptions, pause/resume
+- [ ] নিরাপত্তা বেষ্টনী (blast-radius, ingestion-health, outage-pause)
+- [ ] Walled garden ও "বিল দিন" পেজ
+- [ ] ন্যূনতম Ticket
+- [ ] প্যাকেজ বদল
+- [ ] ম্যানুয়াল hold, force-sync, টাইমলাইন UI
+- [ ] SMS টেমপ্লেট (restrict/disable/reactivate)
+
+## Phase 6: Reseller, Collector ও Pilot
+- [ ] রিসেলার hierarchy, wallet, wholesale, কমিশন, পোর্টাল
+- [ ] Collector অ্যাপ (অফলাইন-first, settlement)
+- [ ] Technician অ্যাপ (মৌলিক)
+- [ ] Maker-checker UI, role limits UI, access-review
+- [ ] Migration cutover টুল ও rollback
+- [ ] অনবোর্ডিং, demo tenant, ভিডিও
+- [ ] পাইলট #১ ও #২
+
+## Phase 7a / 7b / 8 / 9
+- [ ] 7a: অনলাইন gateway (bKash, Nagad), Customer Portal/PWA, পূর্ণ Ticket/SLA, রিয়েলটাইম ড্যাশবোর্ড, outage ডিটেক্টর, BTRC/IP-log কমপ্লায়েন্স, রিপোর্ট/এক্সপোর্ট
+- [ ] 7b: Inventory, সরল Accounting/HR, OLT/ONU (SNMP), Network Diagram, Hotspot, multi-vendor NAS/RADIUS; parity ≥ ৯০%
+- [ ] 8: রেফারেল/loyalty, analytics, WhatsApp বট, auto service credit, webhook/Public API, white-label/custom domain, partner প্রোগ্রাম
+- [ ] 9: পেন-টেস্ট, লোড টেস্ট, ১২ মাস regression, failure drill, backup/restore ড্রিল, রানবুক, আইনি নীতি, SaaS প্রাইসিং, GA গেট

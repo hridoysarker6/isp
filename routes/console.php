@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// The scheduler only fans work out per ISP; nothing here reads tenant data itself (docs/03).
+Schedule::command('events:sweep')->everyMinute()->withoutOverlapping();
+Schedule::command('tenants:run approvals.expire')->hourly();
+Schedule::command('tenants:run ledger.verify')->dailyAt('02:30');
+Schedule::command('tenants:run events.prune')->dailyAt('03:10');
+Schedule::command('tenants:run idempotency.prune')->dailyAt('03:20');
+Schedule::command('saas:evaluate')->dailyAt('00:10');
+Schedule::command('saas:snapshot')->dailyAt('23:50');
+Schedule::command('tenant:backup')->dailyAt('01:30')->withoutOverlapping();

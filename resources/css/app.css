@@ -4,7 +4,7 @@
 
 body,
 html {
-    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: ui-sans-serif, system-ui, 'Noto Sans Bengali', 'Nirmala UI', 'Kalpurush', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 @layer base {
@@ -15,7 +15,7 @@ html {
         --card-foreground: 175 13% 17%;
         --popover: 120 14% 99%;
         --popover-foreground: 175 13% 17%;
-        --primary: 177 39% 40%;
+        --primary: 177 40% 35%;
         --primary-foreground: 0 0% 100%;
         --secondary: 160 14% 91%;
         --secondary-foreground: 175 13% 17%;
@@ -27,7 +27,7 @@ html {
         --destructive-foreground: 0 0% 100%;
         --border: 160 10% 88%;
         --input: 160 10% 88%;
-        --ring: 177 39% 40%;
+        --ring: 177 40% 35%;
         --chart-1: 177 39% 40%;
         --chart-2: 142 25% 49%;
         --chart-3: 37 56% 52%;
@@ -35,7 +35,7 @@ html {
         --chart-5: 0 43% 59%;
         --sidebar-background: 165 13% 94%;
         --sidebar-foreground: 175 13% 17%;
-        --sidebar-primary: 177 39% 40%;
+        --sidebar-primary: 177 40% 35%;
         --sidebar-primary-foreground: 0 0% 100%;
         --sidebar-accent: 160 14% 91%;
         --sidebar-accent-foreground: 175 13% 17%;
@@ -88,4 +88,23 @@ html {
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/* Each ISP picks one accent (branding.accent); teal is the default set above. Light first, then dark. */
+@layer base {
+    [data-accent='indigo'] { --primary: 239 55% 48%; --ring: 239 55% 48%; --sidebar-primary: 239 55% 48%; }
+    [data-accent='blue'] { --primary: 215 70% 40%; --ring: 215 70% 40%; --sidebar-primary: 215 70% 40%; }
+    [data-accent='green'] { --primary: 142 50% 28%; --ring: 142 50% 28%; --sidebar-primary: 142 50% 28%; }
+    [data-accent='purple'] { --primary: 270 45% 45%; --ring: 270 45% 45%; --sidebar-primary: 270 45% 45%; }
+    [data-accent='magenta'] { --primary: 322 55% 42%; --ring: 322 55% 42%; --sidebar-primary: 322 55% 42%; }
+    [data-accent='orange'] { --primary: 22 85% 36%; --ring: 22 85% 36%; --sidebar-primary: 22 85% 36%; }
+    [data-accent='slate'] { --primary: 215 20% 34%; --ring: 215 20% 34%; --sidebar-primary: 215 20% 34%; }
+
+    .dark[data-accent='indigo'] { --primary: 239 80% 74%; --ring: 239 80% 74%; --sidebar-primary: 239 80% 74%; }
+    .dark[data-accent='blue'] { --primary: 213 80% 68%; --ring: 213 80% 68%; --sidebar-primary: 213 80% 68%; }
+    .dark[data-accent='green'] { --primary: 142 45% 58%; --ring: 142 45% 58%; --sidebar-primary: 142 45% 58%; }
+    .dark[data-accent='purple'] { --primary: 270 60% 74%; --ring: 270 60% 74%; --sidebar-primary: 270 60% 74%; }
+    .dark[data-accent='magenta'] { --primary: 322 65% 72%; --ring: 322 65% 72%; --sidebar-primary: 322 65% 72%; }
+    .dark[data-accent='orange'] { --primary: 28 85% 62%; --ring: 28 85% 62%; --sidebar-primary: 28 85% 62%; }
+    .dark[data-accent='slate'] { --primary: 215 20% 72%; --ring: 215 20% 72%; --sidebar-primary: 215 20% 72%; }
 }

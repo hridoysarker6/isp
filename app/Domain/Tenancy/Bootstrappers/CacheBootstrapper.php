@@ -33,6 +33,9 @@ final class CacheBootstrapper implements TenantBootstrapper
     {
         $this->config->set('cache.prefix', $prefix);
         foreach (array_keys((array) $this->config->get('cache.stores')) as $store) {
+            if ($store === 'central') {
+                continue; // shared on purpose: it must never see a tenant prefix
+            }
             $this->config->set("cache.stores.{$store}.prefix", $prefix);
         }
         $this->cache->forgetDriver();

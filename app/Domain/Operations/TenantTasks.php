@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Operations;
+
+use App\Domain\Ledger\LedgerVerifier;
+use App\Domain\Permissions\ApprovalService;
+use App\Domain\Permissions\AuditLogger;
+use App\Domain\Settings\SettingsResolver;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Housekeeping that runs once per ISP, in that ISP's context. The scheduler never touches
+ * tenant data itself; `tenants:run <task>` fans one job out per ISP (docs/03).
+ */
+final class TenantTasks
+{
+    public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune'];
+
+    public function __construct(
+        private readonly ApprovalService $approvals,
+        private readonly LedgerVerifier $ledger,
+        private readonly AuditLogger $audit,
+        private readonly SettingsResolver $settings,
+        private readonly ClockInterface $clock,
+    ) {}
+
+    /** @return array<string, int> what the task did, for logs and tests */
+    public function run(string $task): array
+    {
+        return match ($task) {
+            'approvals.expire' => ['expired' => $this->approvals->expireOverdue()],
+            'ledger.verify' => $this->verifyLedger(),
+            'events.prune' => $this->pruneEvents(),
+            'idempotency.prune' => ['deleted' => DB::connection('tenant')->table('idempotency_keys')->where('expires_at', '<', $this->utc())->delete()],
+            default => throw new InvalidArgumentException("Unknown tenant task {$task}."),
+        };
+    }
+
+    /** @return array<string, int> */
+    private function verifyLedger(): array
+    {
+        $unbalanced = count($this->ledger->unbalancedJournals());
+        $mismatch = count($this->ledger->partyBalanceMismatches());
+        if ($unbalanced > 0 || $mismatch > 0) {
+            // money does not add up: this must reach a human, not sit in a table
+            Log::critical('ledger.verify failed', ['unbalanced_journals' => $unbalanced, 'party_balance_mismatches' => $mismatch]);
+            $this->audit->record(null, 'ledger.verify', 'denied', reason: 'ledger_invariant_broken', meta: ['unbalanced' => $unbalanced, 'mismatch' => $mismatch]);
+        } else {
+            $this->audit->record(null, 'ledger.verify', 'allowed');
+        }
+
+        return ['unbalanced' => $unbalanced, 'mismatch' => $mismatch];
+    }
+
+    /** @return array<string, int> */
+    private function pruneEvents(): array
+    {
+        $cutoff = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))
+            ->modify('-'.$this->settings->int('events.retention_days').' days')->format('Y-m-d H:i:s');
+        $db = DB::connection('tenant');
+
+        // only events already handed to the queue; pending ones are never dropped
+        $events = $db->table('domain_events')->where('status', 'dispatched')->where('dispatched_at', '<', $cutoff)->delete();
+        $processed = $db->table('processed_events')->where('processed_at', '<', $cutoff)->delete();
+
+        return ['events' => $events, 'processed' => $processed];
+    }
+
+    private function utc(): string
+    {
+        return $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    }
+}

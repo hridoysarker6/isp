@@ -13,6 +13,8 @@ export interface NavItem {
     title: string;
     href: string;
     icon?: LucideIcon;
+    /** Permission code that must be held for the item to show (docs/13). */
+    permission?: string;
 }
 
 export interface NavGroup {
@@ -24,6 +26,13 @@ export interface SharedData {
     name: string;
     tenant: { name: string; slug: string } | null;
     auth: Auth;
+    permissions: string[];
+    locale: string;
+    timezone: string;
+    numerals: string;
+    translations: Record<string, string>;
+    branding: { accent: string; logo_url: string | null; display_name: string | null } | null;
+    impersonating: { expires_at: number } | null;
     [key: string]: unknown;
 }
 

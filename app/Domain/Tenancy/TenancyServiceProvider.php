@@ -9,6 +9,7 @@ use App\Domain\Tenancy\Bootstrappers\DatabaseBootstrapper;
 use App\Domain\Tenancy\Bootstrappers\LogBootstrapper;
 use App\Domain\Tenancy\Bootstrappers\StorageBootstrapper;
 use App\Domain\Tenancy\Http\IdentifyTenant;
+use App\Domain\Tenancy\Http\SetTenantLocale;
 use App\Domain\Tenancy\Migration\MigrateTenantsCommand;
 use App\Domain\Tenancy\Provisioning\Steps\Activate;
 use App\Domain\Tenancy\Provisioning\Steps\CreateAdmin;
@@ -54,6 +55,7 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->commands([MigrateTenantsCommand::class]);
         $this->loadMigrationsFrom(database_path('migrations/central'));
         $this->app->make(Router::class)->aliasMiddleware('tenant', IdentifyTenant::class);
+        $this->app->make(Router::class)->aliasMiddleware('tenant.locale', SetTenantLocale::class);
         $this->app->make(TenantQueue::class)->register();
 
         // Fail closed: the tenant connection cannot even be built without a context.
