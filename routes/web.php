@@ -20,8 +20,11 @@ use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\StepUpController;
 use App\Http\Controllers\Central\ApplicationController;
+use App\Http\Controllers\Central\DashboardController as CentralDashboardController;
 use App\Http\Controllers\Central\HomeController;
 use App\Http\Controllers\Central\LoginController as CentralLoginController;
+use App\Http\Controllers\Central\PlanController as CentralPlanController;
+use App\Http\Controllers\Central\PlatformAuditController as CentralAuditController;
 use App\Http\Controllers\Central\RegisterController;
 use App\Http\Controllers\Central\TenantController as CentralTenantController;
 use App\Http\Controllers\Collector\DeviceController as CollectorDeviceController;
@@ -49,7 +52,14 @@ Route::domain((string) config('tenancy.central_host'))->name('central.')->group(
     Route::post('login', [CentralLoginController::class, 'store'])->name('login.store');
 
     Route::middleware('auth:platform')->group(function () {
-        Route::get('/', fn () => redirect('/tenants'))->name('home');
+        Route::get('/', fn () => redirect('/dashboard'))->name('home');
+        Route::get('dashboard', [CentralDashboardController::class, 'index'])->name('dashboard');
+        Route::get('plans', [CentralPlanController::class, 'index'])->name('plans');
+        Route::post('plans', [CentralPlanController::class, 'store'])->name('plans.store');
+        Route::put('plans/{plan}', [CentralPlanController::class, 'update'])->whereNumber('plan')->name('plans.update');
+        Route::get('audit', [CentralAuditController::class, 'index'])->name('audit');
+        Route::post('tenants/{tenant}/plan', [CentralTenantController::class, 'changePlan'])->name('tenants.plan');
+        Route::post('tenants/{tenant}/cancel', [CentralTenantController::class, 'cancel'])->name('tenants.cancel');
         Route::post('logout', [CentralLoginController::class, 'destroy'])->name('logout');
         Route::get('tenants', [CentralTenantController::class, 'index'])->name('tenants');
         Route::get('tenants/{tenant}', [CentralTenantController::class, 'show'])->name('tenants.show');

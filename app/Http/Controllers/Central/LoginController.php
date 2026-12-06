@@ -53,7 +53,7 @@ class LoginController extends Controller
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
         $audit->record($user->id, 'platform.login', 'allowed', ip: $request->ip());
 
-        return redirect()->intended('/tenants');
+        return redirect()->intended('/dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse

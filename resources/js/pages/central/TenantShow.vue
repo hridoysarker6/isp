@@ -8,15 +8,21 @@ import { Label } from '@/components/ui/label';
 import CentralLayout from '@/layouts/CentralLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
-defineProps<{
+const props = defineProps<{
     tenant: { id: number; name: string; slug: string; status: string; mode: string };
     subscription: { plan: string; status: string; period_end: string; grace_until: string | null } | null;
     usage: { snap_date: string; staff_users: number; active_customers: number; sms_sent: number; routers: number }[];
     audit: { action: string; result: string; created_at: string; who: string | null }[];
+    plans: { id: number; name: string }[];
     can: { impersonate: boolean; billing: boolean };
 }>();
 
 const paid = useForm({ until: '' });
+const plan = useForm({ plan_id: '' });
+const cancel = useForm({});
+const confirmCancel = () => {
+    if (window.confirm('Cancel this ISP\'s subscription? Their staff become read-only. End-customer lines are not touched.')) cancel.post(`/tenants/${props.tenant.id}/cancel`, { preserveScroll: true });
+};
 const enter = useForm({ reason: '', ticket_ref: '', owner_consent: false });
 </script>
 
@@ -40,6 +46,12 @@ const enter = useForm({ reason: '', ticket_ref: '', owner_consent: false });
                     <Button :disabled="paid.processing">Save</Button>
                 </form>
                 <InputError :message="paid.errors.until" />
+                <form v-if="can.billing && subscription" class="flex max-w-sm items-end gap-2" @submit.prevent="plan.post(`/tenants/${tenant.id}/plan`, { preserveScroll: true })">
+                    <div class="grid flex-1 gap-1"><Label for="plan">Change plan</Label><select id="plan" v-model="plan.plan_id" class="h-9 rounded-md border bg-background px-2 text-sm"><option value="" disabled>Pick a plan</option><option v-for="p in plans" :key="p.id" :value="p.id">{{ p.name }}</option></select></div>
+                    <Button :disabled="plan.processing || !plan.plan_id">Change</Button>
+                </form>
+                <InputError :message="plan.errors.plan_id" />
+                <div v-if="can.billing && subscription && subscription.status !== 'canceled'"><Button variant="outline" size="sm" :disabled="cancel.processing" @click="confirmCancel">Cancel subscription</Button></div>
             </CardContent>
         </Card>
 

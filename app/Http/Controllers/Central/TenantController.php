@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Central;
 use App\Domain\Platform\ImpersonationService;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Platform\PlatformUser;
+use App\Domain\Saas\SaasPlan;
 use App\Domain\Saas\SaasSubscription;
 use App\Domain\Saas\SubscriptionService;
 use App\Domain\Tenancy\Models\Tenant;
@@ -49,6 +50,7 @@ class TenantController extends Controller
             'usage' => $db->table('saas_usage_snapshots')->where('tenant_id', $t->id)->orderByDesc('snap_date')->limit(7)->get(['snap_date', 'staff_users', 'active_customers', 'sms_sent', 'routers'])->all(),
             'audit' => $db->table('platform_audit_logs')->leftJoin('platform_users', 'platform_users.id', '=', 'platform_audit_logs.platform_user_id')
                 ->where('tenant_id', $t->id)->orderByDesc('platform_audit_logs.id')->limit(20)->get(['platform_audit_logs.action', 'platform_audit_logs.result', 'platform_audit_logs.created_at', 'platform_users.name as who'])->all(),
+            'plans' => SaasPlan::query()->where('is_active', true)->orderBy('price_minor')->get(['id', 'name'])->all(),
             'can' => ['impersonate' => $request->user('platform')?->can('impersonate') ?? false, 'billing' => $request->user('platform')?->can('saas.manage') ?? false],
         ]);
     }
@@ -60,6 +62,26 @@ class TenantController extends Controller
         $sub = SaasSubscription::query()->where('tenant_id', $tenant)->firstOrFail();
         $subs->markPaid($sub, CarbonImmutable::parse($data['until']));
         $audit->record((int) $request->user('platform')?->getAuthIdentifier(), 'saas.mark_paid', 'allowed', $tenant, ['until' => $data['until']], $request->ip());
+
+        return back();
+    }
+
+    public function changePlan(Request $request, SubscriptionService $subs, PlatformAudit $audit, int $tenant): RedirectResponse
+    {
+        $this->allow($request, 'saas.manage');
+        $data = $request->validate(['plan_id' => ['required', 'integer', 'exists:central.saas_plans,id']]);
+        $plan = SaasPlan::query()->where('is_active', true)->findOrFail((int) $data['plan_id']);
+        $subs->changePlan(SaasSubscription::query()->where('tenant_id', $tenant)->firstOrFail(), $plan);
+        $audit->record((int) $request->user('platform')?->getAuthIdentifier(), 'saas.change_plan', 'allowed', $tenant, ['plan' => $plan->code], $request->ip());
+
+        return back();
+    }
+
+    public function cancel(Request $request, SubscriptionService $subs, PlatformAudit $audit, int $tenant): RedirectResponse
+    {
+        $this->allow($request, 'saas.manage');
+        $subs->cancel(SaasSubscription::query()->where('tenant_id', $tenant)->firstOrFail());
+        $audit->record((int) $request->user('platform')?->getAuthIdentifier(), 'saas.cancel', 'allowed', $tenant, [], $request->ip());
 
         return back();
     }

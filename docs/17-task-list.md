@@ -14,7 +14,7 @@
 - [x] Auth লগইন (lockout, session-tenant bind, forced password change)
 - [x] UI শেল (sidebar, dashboard, Teal-Slate theme, light/dark)
 - [x] User ব্যবস্থাপনা (staff তৈরি, disable/enable, admin password reset, step-up পুনঃযাচাই, plan-অনুযায়ী staff সীমা) ও অডিট লগ পেজ
-- [ ] 2FA, OTP, ডিভাইস নিবন্ধন, token abilities (ব্যবহারকারীর সিদ্ধান্তে পিছিয়ে রাখা; Collector/Technician অ্যাপের আগে লাগবে)
+- [ ] 2FA, OTP, ডিভাইস নিবন্ধন, token abilities (সিদ্ধান্ত: প্রথম release পর্যন্ত লাগবে না; release-এর পরে)
 - [x] API কর্নেল: RFC 7807, `Idempotency-Key`, cursor pagination, rate limit (tenant-ভিত্তিক সেটিং), correlation id, OpenAPI জেনারেশন + CI চেক
 - [x] SaaS plan/subscription/usage snapshot ও read-only মোড (টাকা-প্রবেশ ও reactivation রুট খোলা), feature flag
 - [x] `operating_mode` (shadow/live), `SideEffectGuard`, `shadow_command_log`, audited মোড-বদল
@@ -25,7 +25,9 @@
   - [x] সার্ভার থেকে আসা ত্রুটি ও flash বার্তা (~৩০০) বাংলায়: `HandleInertiaRequests` এক জায়গায় `__()` দিয়ে অনুবাদ করে; সংখ্যা-যুক্ত বার্তা `:placeholder` ধরনের
   - [x] সেটিংস পাতায় ~১০০ সেটিংয়ের মানুষের-পড়ার-মতো নাম ও অপশন (দ্বি-ভাষা, `resources/js/lib/settingLabels.ts`); কোড ছোট ধূসর লেখায়
   - [x] guard test `LocaleBrandingTest`: কোনো `t('…')`/`__('…')`-এর বাংলা না থাকলে, placeholder হারালে বা বাংলা অঙ্ক ঢুকলে ফেল
-  - [ ] বাকি: central/রেজিস্ট্রেশন/হোম পাতা (সরাসরি বাংলা লেখা), কিছু ডেটা-লেবেল (যেমন টাকার অ্যাকাউন্টের নাম "Collector …"), SMS টেমপ্লেটের ইংরেজি সংস্করণ
+  - [ ] বাকি: central/রেজিস্ট্রেশন/হোম পাতা (সরাসরি বাংলা লেখা), কিছু ডেটা-লেবেল (যেমন টাকার অ্যাকাউন্টের নাম "Collector …") (SMS টেমপ্লেট একটি সংস্করণেই থাকবে, সিদ্ধান্ত হয়েছে)
+  - [x] Platform admin (`admin.isp.test`): ড্যাশবোর্ড (ISP সংখ্যা, MRR, কাস্টমার ট্রেন্ড, মেয়াদ-শেষ তালিকা, সিস্টেম হেলথ), Plans পাতা (তৈরি/বদল), প্ল্যান বদল ও subscription বাতিল, Audit log পাতা
+  - [ ] Platform admin বাকি: platform staff ব্যবস্থাপনা পাতা, ISP-র suspend/terminate, ISP-ভিত্তিক ব্যবহার-সীমা সতর্কতা, চালান/ইনভয়েস ইতিহাস
 - [~] Observability: structured JSON log + correlation_id + `/health` হয়েছে। **বাকি (deployment):** error tracking (Sentry), Horizon (শুধু Linux), মেট্রিক ড্যাশবোর্ড
 - [x] Per-tenant backup/restore (ডেটা-key সহ, checksum, অন্য ISP-র ব্যাকআপ প্রত্যাখ্যান)
 - [x] Tenant-প্রতি queue concurrency সীমা, scheduler fan-out `tenants:run`
@@ -126,15 +128,15 @@
   - [x] **ডিভাইস বাঁধা:** `user_devices` (secret শুধু ফোনের httpOnly cookie-তে, DB-তে hash); ফোন অনুরোধ → ISP অনুমোদন (নিজের ফোন নিজে নয়) → `/collector` খোলে; হারালে বন্ধ করলে সাথে সাথে দরজা বন্ধ; একজনের সর্বোচ্চ ৩টি ফোন; অন্যের secret কাজ করে না। অনুমতি `collector.use`, `devices.manage`; ISP-র পাতা `/admin/devices`। Test: `DeviceBindingTest` (৩টি); ডেমোতে ব্রাউজারে যাচাই
   - [x] release-এ নতুন permission পুরনো ISP-র role-এ পৌঁছায় (`tenants:migrate` এখন `PermissionSync` চালায় ও cached rights মোছে)
   - [x] **Collector backend + স্ক্রিন**: ISP কালেক্টর যোগ করে (নগদ সীমা, আলাদা `collector` cash account), কাস্টমার বরাদ্দ (রুটসহ) — `/admin/collectors`। কালেক্টরের ফোনে (`/collector`): হাতে নগদ বনাম সীমা, নিজের কাস্টমার ও বকেয়া, নগদ নেওয়া (idempotent `client_uuid`; সীমা ছুঁলে বন্ধ), আজকের তালিকা, নগদ জমা (settlement)। ISP-র দ্বিতীয় ব্যক্তি drawer/bank বেছে অনুমোদন করে (Dr drawer / Cr collector cash; ৳ কম আনলে বাকিটা কালেক্টরের হাতেই থাকে) বা আপত্তি জানায়। `collector/sync` (অফলাইন ব্যাচ, প্রতি লাইন আলাদা, একই ব্যাচ দুবার = একই উত্তর, ৭২ ঘণ্টার বেশি পুরনো নয়) হয়ে আছে। Test: `CollectorTest` (৫টি); ডেমোতে ব্রাউজারে যাচাই (৳৩০০ নেওয়া, সীমায় আটকানো, ৳২৯০ জমা, অনুমোদন → হাতে ৳১০)
-  - [ ] **বাকি:** ফোনে অফলাইন কিউ (IndexedDB) + service worker + manifest (ইনস্টলযোগ্য PWA), ফোনে `collector/sync` চালানো, রুট-ভিত্তিক দিন/বার, কালেক্টরের ছাড় (`collector.can_give_discount`), ফোন নম্বর মাস্কিং সিদ্ধান্ত (ব্লকার: কালেক্টর কি পূর্ণ নম্বর দেখবে?), কালেক্টর রিপোর্ট, দিনের শেষে settlement রিমাইন্ডার
+  - [ ] **বাকি (অফলাইন PWA পরে, সিদ্ধান্ত হয়েছে):** ফোনে অফলাইন কিউ (IndexedDB) + service worker + manifest (ইনস্টলযোগ্য PWA), ফোনে `collector/sync` চালানো, রুট-ভিত্তিক দিন/বার, কালেক্টরের ছাড় (`collector.can_give_discount`), ফোন নম্বর মাস্কিং সিদ্ধান্ত (ব্লকার: কালেক্টর কি পূর্ণ নম্বর দেখবে?), কালেক্টর রিপোর্ট, দিনের শেষে settlement রিমাইন্ডার
 - [ ] Technician অ্যাপ (মৌলিক)
 - [ ] Maker-checker UI, role limits UI, access-review
 - [ ] Migration cutover টুল ও rollback
-- [ ] অনবোর্ডিং, demo tenant, ভিডিও
+- [ ] অনবোর্ডিং, demo tenant (ভিডিও পরে, সিদ্ধান্ত হয়েছে)
 - [ ] পাইলট #১ ও #২
 
 ## Phase 7a / 7b / 8 / 9
-- [ ] 7a: অনলাইন gateway (bKash, Nagad), Customer Portal/PWA, পূর্ণ Ticket/SLA, রিয়েলটাইম ড্যাশবোর্ড, outage ডিটেক্টর, BTRC/IP-log কমপ্লায়েন্স, রিপোর্ট/এক্সপোর্ট
+- [ ] 7a: অনলাইন gateway (সিদ্ধান্ত: প্রতি ISP নিজের merchant অ্যাকাউন্ট ও credential বসাবে, encrypted; সরাসরি ISP-র অ্যাকাউন্টে টাকা; SSLCommerz, bKash, Nagad একই adapter কাঠামোয়; webhook প্রতি ISP-র আলাদা, test payment দিয়ে যাচাই), Customer Portal/PWA, পূর্ণ Ticket/SLA, রিয়েলটাইম ড্যাশবোর্ড, outage ডিটেক্টর, BTRC/IP-log কমপ্লায়েন্স, রিপোর্ট/এক্সপোর্ট
 - [ ] 7b: Inventory, সরল Accounting/HR, OLT/ONU (SNMP), Network Diagram, Hotspot, multi-vendor NAS/RADIUS; parity ≥ ৯০%
 - [ ] 8: রেফারেল/loyalty, analytics, WhatsApp বট, auto service credit, webhook/Public API, white-label/custom domain, partner প্রোগ্রাম
 - [ ] 9: পেন-টেস্ট, লোড টেস্ট, ১২ মাস regression, failure drill, backup/restore ড্রিল, রানবুক, আইনি নীতি, SaaS প্রাইসিং, GA গেট
