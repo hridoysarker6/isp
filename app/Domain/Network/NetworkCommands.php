@@ -51,7 +51,7 @@ final class NetworkCommands
      *
      * @param  array<string, mixed>  $payload
      */
-    public function enqueue(int $routerId, string $command, array $payload, string $commandKey, ?int $connectionId = null, string $by = 'system', ?int $userId = null, int $priority = 5): int
+    public function enqueue(int $routerId, string $command, array $payload, string $commandKey, ?int $connectionId = null, string $by = 'system', ?int $userId = null, int $priority = 5, ?int $stateVersion = null, ?string $targetLevel = null, int $sequenceNo = 0): int
     {
         $db = DB::connection('tenant');
         $existing = $db->table('network_commands')->where('command_key', $commandKey)->value('id');
@@ -64,6 +64,7 @@ final class NetworkCommands
             'router_id' => $routerId, 'connection_id' => $connectionId, 'command' => $command, 'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
             'command_key' => $commandKey, 'status' => 'pending', 'next_attempt_at' => $now, 'requested_by' => $by, 'requested_by_user' => $userId,
             'correlation_id' => $this->correlation->id(), 'priority' => $priority, 'created_at' => $now,
+            'state_version' => $stateVersion, 'target_level' => $targetLevel, 'sequence_no' => $sequenceNo,
         ]);
     }
 
@@ -85,6 +86,12 @@ final class NetworkCommands
             $rid = (int) $cmd->router_id;
             if (isset($blocked[$rid])) {
                 $out['waiting']++;
+
+                continue;
+            }
+            if ($this->isStale($cmd)) {
+                $this->supersede((int) $cmd->id);
+                $out['skipped']++;
 
                 continue;
             }
@@ -220,11 +227,66 @@ final class NetworkCommands
         DB::connection('tenant')->table('routers')->where('id', $router->id)->update($set);
     }
 
+    /** A command built for an older decision about the line must never run (docs/12 §৫.২). */
+    private function isStale(stdClass $cmd): bool
+    {
+        if ($cmd->connection_id === null || $cmd->state_version === null) {
+            return false;
+        }
+        $current = DB::connection('tenant')->table('connections')->where('id', $cmd->connection_id)->value('state_version');
+
+        return $current !== null && (int) $cmd->state_version < (int) $current;
+    }
+
+    private function supersede(int $id): void
+    {
+        $db = DB::connection('tenant');
+        $cmd = $db->table('network_commands')->where('id', $id)->first();
+        $db->table('network_commands')->where('id', $id)->update(['status' => 'superseded', 'superseded_at' => $this->now(), 'finished_at' => $this->now()]);
+        if ($cmd !== null && $cmd->connection_id !== null) {
+            $db->table('connection_events')->insert(['connection_id' => $cmd->connection_id, 'type' => 'command_superseded', 'reason' => (string) $cmd->command, 'state_version' => $cmd->state_version, 'created_at' => $this->now()]);
+        }
+    }
+
     private function finish(int $id, string $status, ?string $error): void
     {
-        DB::connection('tenant')->table('network_commands')->where('id', $id)->update([
+        $db = DB::connection('tenant');
+        $db->table('network_commands')->where('id', $id)->update([
             'status' => $status, 'finished_at' => $this->now(), 'last_error' => $error === null ? null : mb_substr($error, 0, 500),
         ]);
+        $this->settleConnection($id, $status);
+    }
+
+    /** When the last command of the current decision ends, the line's sync state is known. */
+    private function settleConnection(int $id, string $status): void
+    {
+        $db = DB::connection('tenant');
+        $cmd = $db->table('network_commands')->where('id', $id)->first();
+        if ($cmd === null || $cmd->connection_id === null || $cmd->state_version === null) {
+            return;
+        }
+        $conn = $db->table('connections')->where('id', $cmd->connection_id)->first();
+        if ($conn === null || (int) $conn->state_version !== (int) $cmd->state_version) {
+            return;
+        }
+        if ($status === 'dead') {
+            $db->table('connections')->where('id', $conn->id)->update(['sync_status' => 'failed']);
+            $db->table('connection_events')->insert(['connection_id' => $conn->id, 'type' => ($cmd->target_level === 'full' ? 'reactivation_failed' : 'sync_failed'), 'to_level' => $cmd->target_level, 'reason' => (string) $cmd->last_error, 'state_version' => $cmd->state_version, 'created_at' => $this->now()]);
+
+            return;
+        }
+        $open = $db->table('network_commands')->where('connection_id', $conn->id)->where('state_version', $cmd->state_version)->whereIn('status', ['pending', 'running', 'failed'])->exists();
+        if ($open) {
+            return;
+        }
+        if ($db->table('network_commands')->where('connection_id', $conn->id)->where('state_version', $cmd->state_version)->where('status', 'dead')->exists()) {
+            return;
+        }
+        if ($status === 'succeeded') {
+            $db->table('connections')->where('id', $conn->id)->update(['sync_status' => 'in_sync', 'actual_level' => $cmd->target_level, 'actual_level_at' => $this->now()]);
+        } elseif ($status === 'skipped_shadow') {
+            $db->table('connections')->where('id', $conn->id)->update(['sync_status' => 'unknown']); // nothing reached the router, so we cannot say it matches
+        }
     }
 
     /** Passwords never go into the shadow log. */

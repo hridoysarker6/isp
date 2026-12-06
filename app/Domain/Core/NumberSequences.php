@@ -14,6 +14,7 @@ final class NumberSequences
         'customer' => ['prefix' => 'C', 'pad' => 6, 'reset' => 'never'],
         'invoice' => ['prefix' => 'INV-', 'pad' => 6, 'reset' => 'yearly'],
         'receipt' => ['prefix' => 'RCT-', 'pad' => 6, 'reset' => 'yearly'],
+        'ticket' => ['prefix' => 'TKT-', 'pad' => 5, 'reset' => 'never'],
     ];
 
     public function __construct(private readonly ClockInterface $clock) {}

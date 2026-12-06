@@ -8,6 +8,7 @@ use App\Domain\Permissions\AuditLogger;
 use App\Domain\Permissions\Authorizer;
 use App\Domain\Permissions\PermissionException;
 use App\Domain\Permissions\ScopedQuery;
+use App\Domain\Service\ConnectionStateService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,7 @@ final class CustomerExtras
         private readonly AuditLogger $audit,
         private readonly ScopedQuery $scoped,
         private readonly ClockInterface $clock,
+        private readonly ConnectionStateService $service,
     ) {}
 
     /** @param list<string> $tags */
@@ -196,6 +198,7 @@ final class CustomerExtras
                 'terminated_at' => $status === 'terminated' ? $now : null, 'state_version' => (int) $row->state_version + 1, 'updated_at' => $now,
             ]);
             $this->audit->record($actorId, 'connection.status_changed', 'allowed', 'connection', $connectionId, meta: ['from' => $row->status, 'to' => $status]);
+            $this->service->reevaluate($connectionId, 'manual', $actorId); // the engine decides what the line should now be
         });
     }
 

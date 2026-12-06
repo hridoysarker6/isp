@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Core;
 
 use App\Domain\Core\CustomerExtras;
 use App\Domain\Core\DataExport;
+use App\Domain\Service\ServiceViews;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CustomerExtrasController extends Controller
 {
-    public function __construct(private readonly CustomerExtras $extras, private readonly DataExport $export) {}
+    public function __construct(private readonly CustomerExtras $extras, private readonly DataExport $export, private readonly ServiceViews $service) {}
 
     public function tags(Request $request, int $customer): RedirectResponse
     {
@@ -67,7 +68,10 @@ class CustomerExtrasController extends Controller
 
     public function connection(Request $request, int $customer, int $connection): Response
     {
-        return Inertia::render('customers/Connection', ['connection' => $this->extras->connection($this->actor($request), $customer, $connection)]);
+        return Inertia::render('customers/Connection', [
+            'connection' => $this->extras->connection($this->actor($request), $customer, $connection),
+            'service' => $this->service->connection($this->actor($request), $customer, $connection),
+        ]);
     }
 
     public function connectionStatus(Request $request, int $customer, int $connection): RedirectResponse

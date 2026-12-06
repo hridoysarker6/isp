@@ -10,8 +10,10 @@ use App\Http\Controllers\Admin\IncomingController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RouterController;
+use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SmsController;
+use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\StepUpController;
 use App\Http\Controllers\Central\LoginController as CentralLoginController;
@@ -24,6 +26,7 @@ use App\Http\Controllers\Core\PackageController;
 use App\Http\Controllers\Core\TargetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\PayPageController;
 use Illuminate\Support\Facades\Route;
 
 // Uptime probe for any host; touches only shared parts.
@@ -51,6 +54,10 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
 
     // Support staff arrive here with a one-time link made on the central host.
     Route::get('impersonate/{token}', [ImpersonationController::class, 'enter'])->name('impersonation.enter');
+
+    // The page a limited customer opens from an SMS: a signed link instead of a login (docs/12 §৮).
+    Route::get('pay/{uuid}', [PayPageController::class, 'show'])->middleware('signed')->name('pay.show');
+    Route::post('pay/{uuid}/claim', [PayPageController::class, 'claim'])->middleware(['signed', 'throttle:6,1'])->name('pay.claim');
 
     Route::middleware(['auth', 'auth.session', 'session.valid'])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -150,6 +157,29 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::put('routers/{router}/mode', [RouterController::class, 'mode'])->whereNumber('router')->name('admin.routers.mode');
             Route::put('routers/{router}/write-owner', [RouterController::class, 'writeOwner'])->whereNumber('router')->name('admin.routers.write-owner');
             Route::post('network-commands/{command}/cancel', [RouterController::class, 'cancelCommand'])->whereNumber('command')->name('admin.network-commands.cancel');
+            Route::get('service', [ServiceController::class, 'index'])->name('admin.service');
+            Route::post('service/dry-run', [ServiceController::class, 'dryRun'])->name('admin.service.dry-run');
+            Route::post('service/runs/{run}/approve', [ServiceController::class, 'approve'])->whereNumber('run')->name('admin.service.approve');
+            Route::post('service/runs/{run}/cancel', [ServiceController::class, 'cancel'])->whereNumber('run')->name('admin.service.cancel');
+            Route::post('service/outages', [ServiceController::class, 'openOutage'])->name('admin.service.outage.open');
+            Route::post('service/outages/{outage}/close', [ServiceController::class, 'closeOutage'])->whereNumber('outage')->name('admin.service.outage.close');
+            Route::post('service/exemptions/{exemption}/revoke', [ServiceController::class, 'revokeExemption'])->whereNumber('exemption')->name('admin.service.exemption.revoke');
+            Route::post('service/promises/{promise}/cancel', [ServiceController::class, 'cancelPromise'])->whereNumber('promise')->name('admin.service.promise.cancel');
+            Route::post('service/package-changes/{change}/cancel', [ServiceController::class, 'cancelPackageChange'])->whereNumber('change')->name('admin.service.package.cancel');
+            Route::post('connections/{connection}/promise', [ServiceController::class, 'promise'])->whereNumber('connection')->name('admin.connections.promise');
+            Route::post('connections/{connection}/exempt', [ServiceController::class, 'exempt'])->whereNumber('connection')->name('admin.connections.exempt');
+            Route::post('connections/{connection}/block', [ServiceController::class, 'block'])->whereNumber('connection')->name('admin.connections.block');
+            Route::post('connections/{connection}/unblock', [ServiceController::class, 'unblock'])->whereNumber('connection')->name('admin.connections.unblock');
+            Route::post('connections/{connection}/pause', [ServiceController::class, 'pause'])->whereNumber('connection')->name('admin.connections.pause');
+            Route::post('connections/{connection}/resume', [ServiceController::class, 'resume'])->whereNumber('connection')->name('admin.connections.resume');
+            Route::post('connections/{connection}/force-sync', [ServiceController::class, 'forceSync'])->whereNumber('connection')->name('admin.connections.force-sync');
+            Route::get('connections/{connection}/package-quote', [ServiceController::class, 'packageQuote'])->whereNumber('connection')->name('admin.connections.package-quote');
+            Route::post('connections/{connection}/package', [ServiceController::class, 'packageChange'])->whereNumber('connection')->name('admin.connections.package');
+            Route::get('tickets', [TicketController::class, 'index'])->name('admin.tickets');
+            Route::post('tickets', [TicketController::class, 'store'])->name('admin.tickets.store');
+            Route::post('tickets/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('admin.tickets.assign');
+            Route::post('tickets/{ticket}/comment', [TicketController::class, 'comment'])->whereNumber('ticket')->name('admin.tickets.comment');
+            Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->whereNumber('ticket')->name('admin.tickets.close');
             Route::get('audit', [AuditController::class, 'index'])->name('admin.audit');
         });
     });

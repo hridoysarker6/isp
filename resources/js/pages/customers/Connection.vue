@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import ServicePanel, { type Service } from '@/components/ServicePanel.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
@@ -13,7 +14,7 @@ interface Conn {
     billing_type: string; billing_cycle: string; billing_day: number | null; next_bill_date: string | null; paid_until: string | null; expires_on: string | null;
     pop: string | null; installation_fee_minor: number; activated_at: string | null; created_at: string;
 }
-const props = defineProps<{ connection: Conn }>();
+const props = defineProps<{ connection: Conn; service: Service }>();
 
 const { t, n } = useI18n();
 const c = props.connection;
@@ -49,11 +50,12 @@ const rows: [string, string][] = [
                         <div v-for="[k, v] in rows" :key="k"><span class="text-muted-foreground">{{ k }}:</span> {{ v }}</div>
                     </div>
                     <div v-if="c.status !== 'terminated'" class="flex flex-wrap gap-2">
-                        <Button v-for="s in ['active', 'paused', 'terminated'].filter((x) => x !== c.status)" :key="s" size="sm" :variant="s === 'terminated' ? 'destructive' : 'outline'" @click="setStatus(s)">{{ t('Mark as') }} {{ s }}</Button>
+                        <Button v-for="s in ['active', 'terminated'].filter((x) => x !== c.status && !(x === 'active' && c.status === 'paused'))" :key="s" size="sm" :variant="s === 'terminated' ? 'destructive' : 'outline'" @click="setStatus(s)">{{ t('Mark as') }} {{ s }}</Button>
                     </div>
-                    <p class="text-xs text-muted-foreground">{{ t('Changing the status here does not touch any router yet.') }}</p>
+                    <p class="text-xs text-muted-foreground">{{ t('To pause or resume a line use the Service box below.') }}</p>
                 </CardContent>
             </Card>
+            <ServicePanel :service="service" :connection-id="c.id" />
         </div>
     </AppLayout>
 </template>

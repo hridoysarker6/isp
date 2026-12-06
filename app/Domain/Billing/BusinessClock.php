@@ -41,6 +41,12 @@ final class BusinessClock
         return CarbonImmutable::instance($this->clock->now());
     }
 
+    /** A stored UTC timestamp as a moment in time. */
+    public function dateTimeOf(string $utc): CarbonImmutable
+    {
+        return CarbonImmutable::parse($utc, 'UTC');
+    }
+
     public function nowUtc(): string
     {
         return $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');

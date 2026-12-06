@@ -9,6 +9,7 @@ use App\Domain\Operations\OperationsServiceProvider;
 use App\Domain\Permissions\PermissionServiceProvider;
 use App\Domain\Platform\PlatformServiceProvider;
 use App\Domain\Saas\SaasServiceProvider;
+use App\Domain\Service\ServiceServiceProvider;
 use App\Domain\Settings\SettingsServiceProvider;
 use App\Domain\Sms\SmsServiceProvider;
 use App\Domain\Tenancy\TenancyServiceProvider;
@@ -26,4 +27,5 @@ return [
     PlatformServiceProvider::class,
     OperationsServiceProvider::class,
     SmsServiceProvider::class,
+    ServiceServiceProvider::class,
 ];

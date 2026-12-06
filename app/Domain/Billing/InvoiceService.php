@@ -74,6 +74,11 @@ final class InvoiceService
             }
 
             $package = $db->table('packages')->where('id', $conn->package_id)->first() ?? throw new PermissionException('Package missing.');
+            // a change booked for the next period is priced into that period's invoice (docs/10 §১০)
+            $scheduled = $db->table('scheduled_package_changes')->where('connection_id', $conn->id)->where('status', 'scheduled')->where('effective_on', '<=', $start->toDateString())->orderBy('effective_on')->first();
+            if ($scheduled !== null) {
+                $package = $db->table('packages')->where('id', $scheduled->to_package_id)->first() ?? $package;
+            }
             $price = $this->priceOn((int) $package->id, $start, (int) $package->price_minor);
             $amount = Pricing::prorate($price, $start, $end, $from->greaterThan($start) ? $from : $start, $policy);
             $items = [];
@@ -97,6 +102,9 @@ final class InvoiceService
             $dueDate = ($atEnd ? $end : $start)->addDays($policy->dueOffset);
             $id = $this->write((int) $conn->customer_id, (int) $conn->id, 'subscription', $start, $end, $today, $dueDate,
                 $items, $discount, $policy, (string) $conn->billing_cycle, null);
+            if ($scheduled !== null) {
+                $db->table('scheduled_package_changes')->where('id', $scheduled->id)->update(['priced_invoice_id' => $id]);
+            }
             $advance();
 
             return $id;

@@ -72,15 +72,24 @@
 - [x] Income/Statement রিপোর্ট (Expense রিপোর্ট বাকি: expenses মডিউল এখনো নেই)
 
 ## Phase 5: Service Automation
-- [ ] `connection_holds`, ServiceStateResolver, reevaluate
-- [ ] Escalation ladder, EvaluateDue/Expiry, reactivation
-- [ ] Promise-to-pay, exemptions, pause/resume
-- [ ] নিরাপত্তা বেষ্টনী (blast-radius, ingestion-health, outage-pause)
-- [ ] Walled garden ও "বিল দিন" পেজ
-- [ ] ন্যূনতম Ticket
-- [ ] প্যাকেজ বদল
-- [ ] ম্যানুয়াল hold, force-sync, টাইমলাইন UI
-- [ ] SMS টেমপ্লেট (restrict/disable/reactivate)
+- [x] `connection_holds`, ServiceStateResolver, reevaluate
+  - বিশুদ্ধ resolver (সব hold-সংমিশ্রণ টেস্টেড), `ConnectionStateService` একক প্রবেশদ্বার: transaction-এ hold → level → `state_version` → `connection_events` → `network_commands` (priority, supersede) → SMS। runner পুরোনো version-এর কমান্ড চালায় না; sync_status in_sync/pending/failed/unknown।
+- [x] Escalation ladder, EvaluateDue/Expiry, reactivation
+  - `suspend.action` preset + `suspend.escalate_after_days`; `SuspensionSweep` (due/expiry, run_key দিয়ে দিনে একবার), `Reactivation` (full/min_percent/any, deferral শেষে ladder নতুন করে, অন্য hold থাকলে SMS), `PaymentCompleted/RechargeApplied/InvoiceIssued` consumer। বাকি: `InvoiceAdjusted` ট্রিগার নেই (credit note/void পরের রাতের রানে ধরা পড়ে); `reactivate.fee_minor` ও `terminate` ফ্লো বানানো হয়নি (শুধু প্রার্থী-তালিকা); `suspend.scope=customer` নেই।
+- [x] Promise-to-pay, exemptions, pause/resume
+  - promise (সীমা: max_days, max_per_month, role limit), exemption (কারণ+মেয়াদ বাধ্যতামূলক, skip/notify_only), pause (max_days, resume তারিখে স্বয়ংক্রিয়, recharge-এ দিন ফেরত)। বাকি: pause ফি ও ইনভয়েস-মডেলে ফেরার পর prorate নেই (বিরতিতে বিল শুধু বন্ধ থাকে)।
+- [x] নিরাপত্তা বেষ্টনী (blast-radius, ingestion-health, outage-pause)
+  - blast-radius (শেষ ৩ রানের গড় ±৩০%, ইতিহাস না থাকলে ১০%, ন্যূনতম ৫), held_for_approval + প্রিভিউ + approve/cancel, ingestion gate (forwarder অফলাইন/chain broken, ৪৮ ঘণ্টা পরে gate ছাড়ে), unmatched-skip (সর্বোচ্চ ২ রান), warning-guard (সর্বোচ্চ ২ রান), outage, weekdays_off, dry-run, "কাল কারা সীমিত হবে" তালিকা। বাকি: ingestion পরিধি এখন "গত ৯০ দিনে ঐ অ্যাকাউন্টে পেমেন্ট করেছে" দিয়ে আনুমানিক; owner-এর স্পষ্ট সিদ্ধান্ত UI নেই; `suspend.time_of_day` প্রতি ISP নয় (scheduler-এ সবার জন্য ১০:০০)।
+- [x] Walled garden ও "বিল দিন" পেজ (পেজ অংশ)
+  - signed লিংক (লগইন ছাড়া) দেখায় কত বাকি, কোথায় পাঠাতে হবে, "আমি পেমেন্ট করেছি" → ticket; SMS-এ `{pay_url}`। বাকি (আসল ডিভাইস লাগবে): রাউটার-সাইড restricted profile-এর allowlist/রিডাইরেক্ট, captive-portal, NAT-এর পেছনে টোকেন/OTP দিয়ে কাস্টমার চেনা।
+- [x] ন্যূনতম Ticket
+  - খোলা/assign/মন্তব্য/বন্ধ, কাস্টমারের "পেমেন্ট করেছি" থেকেও ticket। বাকি: SLA, ফাইল সংযুক্তি, ইনস্টলেশন/technician কাজ (Phase 6)।
+- [x] প্যাকেজ বদল
+  - immediate (বাকি দিনের পার্থক্য ইনভয়েসে, প্রিভিউসহ) ও next_cycle (`scheduled_package_changes`, পরের ইনভয়েসে নতুন দাম + `priced_invoice_id`, তারিখে প্রয়োগ), min_interval, বকেয়া থাকলে upgrade বন্ধ। বাকি: downgrade-এ ক্রেডিট দেওয়া হয় না (শুধু ধনাত্মক পার্থক্য বিল হয়), ইনভয়েস হয়ে যাওয়া scheduled change বাতিলে credit note স্বয়ংক্রিয় নয়।
+- [x] ম্যানুয়াল hold, force-sync, টাইমলাইন UI
+  - কাস্টমার-সংযোগ পেজে "সার্ভিস" বক্স: কেন (chips), পরে কী, sync ব্যাজ, ব্লক/আনব্লক, promise, pause/resume, exempt, প্যাকেজ বদল, force sync, টাইমলাইন; `/admin/service` ওভারভিউ। বাকি: `abuse_legal` (dual approval) UI নেই; তালিকায় Restricted/Disabled ফিল্টার নেই।
+- [x] SMS টেমপ্লেট (restrict/disable/reactivate)
+  - `pre_restrict_warning, restricted, disabled, reactivated, partial_restore, blocked_other_reason, promise_noted` (বাংলা, ISP নিজে বদলাতে পারে)। "বকেয়া" লেখা SMS শুধু বিলিং কারণে যায়, স্টাফ-ব্লকে নয়।
 
 ## Phase 6: Reseller, Collector ও Pilot
 - [ ] রিসেলার hierarchy, wallet, wholesale, কমিশন, পোর্টাল

@@ -15,7 +15,7 @@ final class SettingsAdmin
     /** Which permission guards which group of settings. */
     private const GROUP_PERMISSION = [
         'billing' => 'settings.billing', 'validity' => 'settings.billing', 'tax' => 'settings.billing', 'accounting' => 'settings.billing',
-        'recharge' => 'settings.billing', 'payment' => 'settings.payments', 'sms' => 'sms.templates.edit', 'suspend' => 'settings.suspension',
+        'recharge' => 'settings.billing', 'payment' => 'settings.payments', 'sms' => 'sms.templates.edit', 'suspend' => 'settings.suspension', 'reactivate' => 'settings.suspension', 'promise' => 'settings.suspension', 'pause' => 'settings.suspension', 'package_change' => 'settings.billing',
         'branding' => 'settings.ui_branding', 'ui' => 'settings.ui_branding',
         'security' => 'settings.security', 'api' => 'settings.security', 'events' => 'settings.security',
     ];

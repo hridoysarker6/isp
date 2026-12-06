@@ -12,6 +12,9 @@ use App\Domain\Network\Reconciler;
 use App\Domain\Network\SessionMonitor;
 use App\Domain\Permissions\ApprovalService;
 use App\Domain\Permissions\AuditLogger;
+use App\Domain\Service\PackageChanges;
+use App\Domain\Service\ServiceActions;
+use App\Domain\Service\SuspensionSweep;
 use App\Domain\Settings\SettingsResolver;
 use App\Domain\Sms\Messaging;
 use App\Domain\Sms\Reminders;
@@ -27,7 +30,8 @@ use Psr\Clock\ClockInterface;
 final class TenantTasks
 {
     public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune', 'network.dispatch', 'network.sessions', 'network.reconcile',
-        'billing.invoices', 'billing.latefees', 'billing.recognize', 'sms.deliver', 'sms.reminders'];
+        'billing.invoices', 'billing.latefees', 'billing.recognize', 'sms.deliver', 'sms.reminders',
+        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages'];
 
     public function __construct(
         private readonly ApprovalService $approvals,
@@ -42,6 +46,9 @@ final class TenantTasks
         private readonly Messaging $sms,
         private readonly Reminders $reminders,
         private readonly BillingVerifier $billing,
+        private readonly SuspensionSweep $sweep,
+        private readonly ServiceActions $service,
+        private readonly PackageChanges $packages,
     ) {}
 
     /** @return array<string, int> what the task did, for logs and tests */
@@ -60,6 +67,11 @@ final class TenantTasks
             'billing.recognize' => ['recognized' => $this->invoices->recognizeRevenue()],
             'sms.deliver' => $this->sms->deliver(),
             'sms.reminders' => $this->reminders->run(),
+            'service.due' => ['executed' => $this->sweep->run('due')['executed']],
+            'service.expiry' => ['executed' => $this->sweep->run('expiry')['executed']],
+            'service.promises' => $this->service->closeExpiredPromises(),
+            'service.resume' => ['resumed' => $this->service->resumePaused()],
+            'service.packages' => ['applied' => $this->packages->applyScheduled()],
             default => throw new InvalidArgumentException("Unknown tenant task {$task}."),
         };
     }
