@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\CollectorController as AdminCollectorController;
 use App\Http\Controllers\Admin\ComplianceController;
 use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
+use App\Http\Controllers\Admin\GatewayController;
 use App\Http\Controllers\Admin\IncomingController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ResellerController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\StepUpController;
 use App\Http\Controllers\Central\ApplicationController;
 use App\Http\Controllers\Central\DashboardController as CentralDashboardController;
+use App\Http\Controllers\Central\GatewayWebhookController;
 use App\Http\Controllers\Central\HomeController;
 use App\Http\Controllers\Central\LoginController as CentralLoginController;
 use App\Http\Controllers\Central\PlanController as CentralPlanController;
@@ -48,6 +50,7 @@ Route::get('health', HealthController::class)->name('health');
 // Our own admin: only on the central host, with its own guard (docs/13 §১১). Registered first so
 // this host never falls through to the tenant lookup below.
 Route::domain((string) config('tenancy.central_host'))->name('central.')->group(function () {
+    Route::post('hooks/{provider}/{token}', GatewayWebhookController::class)->middleware('throttle:120,1')->name('hooks');
     Route::get('login', [CentralLoginController::class, 'create'])->name('login');
     Route::post('login', [CentralLoginController::class, 'store'])->name('login.store');
 
@@ -95,6 +98,8 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
     // The page a limited customer opens from an SMS: a signed link instead of a login (docs/12 §৮).
     Route::get('pay/{uuid}', [PayPageController::class, 'show'])->middleware('signed')->name('pay.show');
     Route::post('pay/{uuid}/claim', [PayPageController::class, 'claim'])->middleware(['signed', 'throttle:6,1'])->name('pay.claim');
+    Route::post('pay/{uuid}/online', [PayPageController::class, 'online'])->middleware(['signed', 'throttle:6,1'])->name('pay.online');
+    Route::match(['get', 'post'], 'pay/return/{intent}', [PayPageController::class, 'return'])->middleware('throttle:30,1')->whereUuid('intent')->name('pay.return');
 
     Route::middleware(['auth', 'auth.session', 'session.valid'])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -161,6 +166,11 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::put('roles/{role}/limit', [RoleController::class, 'limit'])->name('admin.roles.limit');
             Route::get('settings', [SettingsController::class, 'index'])->name('admin.settings');
             Route::put('settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+            Route::get('gateways', [GatewayController::class, 'index'])->name('admin.gateways');
+            Route::put('gateways/{provider}', [GatewayController::class, 'save'])->name('admin.gateways.save');
+            Route::post('gateways/{provider}/test', [GatewayController::class, 'test'])->middleware('throttle:10,1')->name('admin.gateways.test');
+            Route::patch('gateways/{provider}/enabled', [GatewayController::class, 'toggle'])->name('admin.gateways.toggle');
+            Route::post('gateways/{provider}/webhook', [GatewayController::class, 'rotate'])->name('admin.gateways.rotate');
             Route::post('settings/preset', [SettingsController::class, 'preset'])->name('admin.settings.preset');
             Route::get('targets', [TargetController::class, 'index'])->name('admin.targets');
             Route::put('targets', [TargetController::class, 'setTarget'])->name('admin.targets.set');

@@ -47,10 +47,16 @@ final class PayLinks
         return [
             'name' => (string) ($customer->name ?? ''), 'code' => (string) ($customer->code ?? ''), 'level' => (string) $conn->service_level,
             'reason' => in_array('manual_admin', $holds, true) || in_array('abuse_legal', $holds, true) ? 'other' : (in_array('validity_expired', $holds, true) ? 'expired' : (in_array('billing_overdue', $holds, true) ? 'overdue' : null)),
-            'owed_minor' => (int) $db->table('invoices')->where('connection_id', $conn->id)->whereIn('status', ['issued', 'partial'])
-                ->selectRaw('COALESCE(SUM(total_minor - paid_minor - credited_minor - written_off_minor), 0) as n')->value('n'),
+            'owed_minor' => $this->owed((int) $conn->id),
             'expires_on' => $conn->expires_on, 'overdue_minor' => $a['overdue_minor'], 'accounts' => $accounts, 'claim_url' => $this->claimUrl($uuid),
         ];
+    }
+
+    /** What this connection still owes on open invoices, in poisha. */
+    public function owed(int $connectionId): int
+    {
+        return (int) DB::connection('tenant')->table('invoices')->where('connection_id', $connectionId)->whereIn('status', ['issued', 'partial'])
+            ->selectRaw('COALESCE(SUM(total_minor - paid_minor - credited_minor - written_off_minor), 0) as n')->value('n');
     }
 
     /** "I have paid": staff see it as a ticket with the transaction id, and match it by hand. */

@@ -10,6 +10,7 @@ use App\Domain\Ledger\LedgerVerifier;
 use App\Domain\Network\NetworkCommands;
 use App\Domain\Network\Reconciler;
 use App\Domain\Network\SessionMonitor;
+use App\Domain\Payments\Gateways\PaymentIntents;
 use App\Domain\Permissions\ApprovalService;
 use App\Domain\Permissions\AuditLogger;
 use App\Domain\Service\PackageChanges;
@@ -31,7 +32,7 @@ final class TenantTasks
 {
     public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune', 'network.dispatch', 'network.sessions', 'network.reconcile',
         'billing.invoices', 'billing.latefees', 'billing.recognize', 'sms.deliver', 'sms.reminders',
-        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages'];
+        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages', 'payments.intents'];
 
     public function __construct(
         private readonly ApprovalService $approvals,
@@ -49,6 +50,7 @@ final class TenantTasks
         private readonly SuspensionSweep $sweep,
         private readonly ServiceActions $service,
         private readonly PackageChanges $packages,
+        private readonly PaymentIntents $intents,
     ) {}
 
     /** @return array<string, int> what the task did, for logs and tests */
@@ -72,6 +74,7 @@ final class TenantTasks
             'service.promises' => $this->service->closeExpiredPromises(),
             'service.resume' => ['resumed' => $this->service->resumePaused()],
             'service.packages' => ['applied' => $this->packages->applyScheduled()],
+            'payments.intents' => $this->intents->reconcile(),
             default => throw new InvalidArgumentException("Unknown tenant task {$task}."),
         };
     }

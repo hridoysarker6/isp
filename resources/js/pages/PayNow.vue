@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { useI18n } from '@/lib/i18n';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 interface Pay {
     name: string; code: string; level: string; reason: 'overdue' | 'expired' | 'other' | null; owed_minor: number; overdue_minor: number; expires_on: string | null;
     accounts: { name: string; kind: string; number: string | null }[]; claim_url: string;
+    online: { provider: string; label: string }[]; online_url: string;
 }
 const props = defineProps<{ pay: Pay }>();
 
@@ -17,6 +18,7 @@ const { t, n } = useI18n();
 const flash = computed(() => (usePage().props.flash as string | null) ?? null);
 const taka = (m: number) => `৳${n(Math.trunc(m / 100))}`;
 const form = useForm({ trx_id: '', method: 'bkash' });
+const payOnline = (provider: string) => router.post(props.pay.online_url, { provider }, { preserveScroll: true });
 const send = () => form.post(props.pay.claim_url, { preserveScroll: true, onSuccess: () => form.reset('trx_id') });
 </script>
 
@@ -32,6 +34,11 @@ const send = () => form.post(props.pay.claim_url, { preserveScroll: true, onSucc
                 <p v-else>{{ t('Your connection is running normally.') }}</p>
                 <p v-if="pay.owed_minor > 0" class="mt-2 text-2xl font-semibold">{{ taka(pay.owed_minor) }}</p>
                 <p v-if="pay.expires_on" class="text-muted-foreground">{{ t('Valid until') }} {{ pay.expires_on }}</p>
+            </div>
+            <div v-if="pay.online.length && pay.owed_minor > 0" class="space-y-2">
+                <p class="font-medium">{{ t('Pay online now') }}</p>
+                <Button v-for="o in pay.online" :key="o.provider" class="w-full" type="button" @click="payOnline(o.provider)">{{ t('Pay') }} {{ taka(pay.owed_minor) }} — {{ o.label }}</Button>
+                <InputError :message="(form.errors as Record<string, string>).user" />
             </div>
             <div v-if="pay.accounts.length" class="space-y-1">
                 <p class="font-medium">{{ t('Send the money to') }}</p>

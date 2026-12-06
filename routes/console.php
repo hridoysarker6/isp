@@ -24,6 +24,7 @@ Schedule::command('tenants:run service.packages')->dailyAt('00:20');
 Schedule::command('tenants:run service.due')->dailyAt('10:00');
 Schedule::command('tenants:run service.expiry')->dailyAt('10:05');
 Schedule::command('tenants:run sms.deliver')->everyMinute()->withoutOverlapping();
+Schedule::command('tenants:run payments.intents')->everyFiveMinutes()->withoutOverlapping();
 Schedule::call(fn () => app(RouterTunnels::class)->markStale())->name('tunnels.stale')->everyMinute();
 Schedule::command('saas:evaluate')->dailyAt('00:10');
 Schedule::command('saas:snapshot')->dailyAt('23:50');
