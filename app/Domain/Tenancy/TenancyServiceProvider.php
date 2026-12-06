@@ -11,10 +11,12 @@ use App\Domain\Tenancy\Bootstrappers\StorageBootstrapper;
 use App\Domain\Tenancy\Http\IdentifyTenant;
 use App\Domain\Tenancy\Http\SetTenantLocale;
 use App\Domain\Tenancy\Migration\MigrateTenantsCommand;
+use App\Domain\Tenancy\Provisioning\CreateTenantCommand;
 use App\Domain\Tenancy\Provisioning\Steps\Activate;
 use App\Domain\Tenancy\Provisioning\Steps\CreateAdmin;
 use App\Domain\Tenancy\Provisioning\Steps\CreateDatabase;
 use App\Domain\Tenancy\Provisioning\Steps\CreateDataKey;
+use App\Domain\Tenancy\Provisioning\Steps\FinishApplication;
 use App\Domain\Tenancy\Provisioning\Steps\MigrateDatabase;
 use App\Domain\Tenancy\Provisioning\Steps\SeedDatabase;
 use App\Domain\Tenancy\Provisioning\TenantProvisioner;
@@ -46,13 +48,14 @@ final class TenancyServiceProvider extends ServiceProvider
             $app->make(CreateDataKey::class),
             $app->make(CreateAdmin::class),
             $app->make(Activate::class),
+            $app->make(FinishApplication::class),
         ]));
     }
 
     public function boot(): void
     {
         $this->mergeConfigFrom(config_path('tenancy.php'), 'tenancy');
-        $this->commands([MigrateTenantsCommand::class]);
+        $this->commands([MigrateTenantsCommand::class, CreateTenantCommand::class]);
         $this->loadMigrationsFrom(database_path('migrations/central'));
         $this->app->make(Router::class)->aliasMiddleware('tenant', IdentifyTenant::class);
         $this->app->make(Router::class)->aliasMiddleware('tenant.locale', SetTenantLocale::class);

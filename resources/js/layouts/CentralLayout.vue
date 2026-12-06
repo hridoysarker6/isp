@@ -9,7 +9,11 @@ const page = usePage<SharedData>();
 <template>
     <div class="min-h-screen bg-background text-foreground">
         <header class="flex items-center justify-between border-b bg-card px-6 py-3">
-            <Link href="/tenants" class="font-semibold">{{ page.props.name }} · Platform admin</Link>
+            <div class="flex items-center gap-5 text-sm">
+                <Link href="/tenants" class="font-semibold">{{ page.props.name }} · Platform admin</Link>
+                <Link href="/tenants" class="text-muted-foreground hover:text-foreground">ISPs</Link>
+                <Link href="/applications" class="text-muted-foreground hover:text-foreground">Applications</Link>
+            </div>
             <div v-if="page.props.auth.user" class="flex items-center gap-3 text-sm">
                 <span class="text-muted-foreground">{{ page.props.auth.user.name }}</span>
                 <Button size="sm" variant="outline" @click="router.post('/logout')">Log out</Button>

@@ -16,7 +16,10 @@ use App\Http\Controllers\Admin\SmsController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\StepUpController;
+use App\Http\Controllers\Central\ApplicationController;
+use App\Http\Controllers\Central\HomeController;
 use App\Http\Controllers\Central\LoginController as CentralLoginController;
+use App\Http\Controllers\Central\RegisterController;
 use App\Http\Controllers\Central\TenantController as CentralTenantController;
 use App\Http\Controllers\Core\CustomerController;
 use App\Http\Controllers\Core\CustomerExtrasController;
@@ -45,7 +48,23 @@ Route::domain((string) config('tenancy.central_host'))->name('central.')->group(
         Route::get('tenants/{tenant}', [CentralTenantController::class, 'show'])->name('tenants.show');
         Route::post('tenants/{tenant}/paid', [CentralTenantController::class, 'markPaid'])->name('tenants.paid');
         Route::post('tenants/{tenant}/impersonate', [CentralTenantController::class, 'impersonate'])->name('tenants.impersonate');
+
+        Route::get('applications', [ApplicationController::class, 'index'])->name('applications');
+        Route::get('applications/{application}', [ApplicationController::class, 'show'])->whereNumber('application')->name('applications.show');
+        Route::post('applications/{application}/approve', [ApplicationController::class, 'approve'])->whereNumber('application')->name('applications.approve');
+        Route::post('applications/{application}/reject', [ApplicationController::class, 'reject'])->whereNumber('application')->name('applications.reject');
+        Route::post('applications/{application}/retry', [ApplicationController::class, 'retry'])->whereNumber('application')->name('applications.retry');
     });
+});
+
+// The public side of the platform: an ISP asks to join here. Nothing is created until staff approve (docs/17 Phase 6).
+Route::domain((string) config('tenancy.base_domain'))->group(function () {
+    Route::get('/', HomeController::class)->name('site.home');
+    Route::get('register', [RegisterController::class, 'create'])->name('register');
+    Route::get('register/slug', [RegisterController::class, 'slug'])->middleware('throttle:60,1')->name('register.slug');
+    Route::post('register', [RegisterController::class, 'store'])->middleware('throttle:5,10')->name('register.store');
+    Route::get('register/sent', [RegisterController::class, 'sent'])->name('register.sent');
+    Route::get('register/verify/{token}', [RegisterController::class, 'verify'])->middleware('throttle:20,1')->name('register.verify');
 });
 
 // Every other page belongs to one ISP: the tenant comes from the host (docs/14 §1).

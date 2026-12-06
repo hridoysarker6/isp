@@ -92,6 +92,22 @@
   - `pre_restrict_warning, restricted, disabled, reactivated, partial_restore, blocked_other_reason, promise_noted` (বাংলা, ISP নিজে বদলাতে পারে)। "বকেয়া" লেখা SMS শুধু বিলিং কারণে যায়, স্টাফ-ব্লকে নয়।
 
 ## Phase 6: Reseller, Collector ও Pilot
+- [x] **ISP রেজিস্ট্রেশন ও অনবোর্ডিং (UI থেকে, approve-based)** — `/register` → ইমেইল verify → admin approve → provisioning → ট্রায়াল ও ওয়েলকাম মেইল। ব্রাউজারে end-to-end যাচাই হয়েছে (NetZone, `netzone.isp.test`)
+  - [x] `tenant_applications` (central): নাম, slug, owner নাম/ফোন/ইমেইল, পাসওয়ার্ড hash, status (`pending_email → pending_review → approved/rejected → provisioning → active/failed`), reject কারণ
+  - [x] পাবলিক `isp.test/register` ফর্ম: slug লাইভ যাচাই (ডুপ্লিকেট + reserved), rate limit (৫/১০ মিনিট), honeypot। বাকি: CAPTCHA (আসল ট্রাফিক এলে)
+  - [x] ইমেইল verification (৩ দিন বৈধ, একবার ব্যবহারযোগ্য) লিংক (verify না হলে review তালিকায় আসে না)
+  - [x] Admin "আবেদন" পাতা: তালিকা, বিস্তারিত, approve / reject (কারণসহ), audit log। approve/reject শুধু platform `owner` (`tenants.manage`); support শুধু দেখতে পারে
+  - [x] Approve → `TenantRegistrar` → `ProvisionTenantJob`; ধাপভিত্তিক লাইভ স্ট্যাটাস (tenant record, `{slug}.isp.test` domain, DB+user, migration, owner অ্যাকাউন্ট); ব্যর্থ হলে কারণ + "আবার চেষ্টা" (শেষ হওয়া step বাদ যায়)
+  - [x] ISP-কে ইমেইল: approve হলে লগইন লিংক, reject হলে কারণ
+  - [x] `php artisan tenant:create {name} {slug} {owner-email}` (ডেভ/সাপোর্টের জন্য, একই registrar ব্যবহার করে)
+  - [x] নতুন tenant `shadow` mode + সবচেয়ে সস্তা active plan-এর ট্রায়াল। **নোট:** লোকাল-এ প্রতিটা নতুন `{slug}.isp.test`-এর জন্য hosts entry (বা wildcard DNS) লাগে; প্রোডাকশনে wildcard DNS+SSL; approve-এর পর provisioning চলতে **queue worker** (`php artisan queue:work`) চালু থাকতে হবে। বাকি: প্ল্যান বাছাই UI, `trial_days` প্রতি-আবেদনে
+  - [x] Isolation test (`TenantApplicationTest`, ৮টি): আবেদন → verify → approve → owner পাসওয়ার্ড, ট্রায়াল, মেইল; duplicate/reserved slug, honeypot, reject, unverified approve, `tenant:create`। বাকি: retry-after-failure পাথের স্বয়ংক্রিয় test
+- [x] **পাবলিক হোম/মার্কেটিং পেজ (`isp.test`)** — `Home.vue`, ডেস্কটপ ও মোবাইলে ব্রাউজারে যাচাই হয়েছে — ইউনিক ডিজাইন, বাংলা-first, "রেজিস্টার করুন" ও "লগইন" বাটন (উপরের রেজিস্ট্রেশনে যায়)
+  - [x] বিষয়বস্তু শুধু **আসলে যা বানানো হয়েছে** তা থেকে (docs/01 B. Differentiator + Phase 1–5 ফিচার): ভুল-কাটা ঠেকানো suspend নিরাপত্তা বেষ্টনী (blast-radius, ingestion gate, promise, exemption), টাকা পয়সার হিসাব পয়সায় (ledger, double-entry), প্রতি ISP-র আলাদা ডাটাবেস, shadow mode (ঝুঁকিহীন migration), SMS-forward পেমেন্ট মিলানো, "বিল দিন" পেজ, অডিট লগ, maker-checker/permission
+  - [x] সেকশন (হিরো + উদাহরণ রান-কার্ড, ৬ গার্ড, যাত্রা, ৬ ফিচার, ৩ ধাপ, নিরাপত্তা, শীঘ্রই, FAQ, CTA + "আপনার ঠিকানায় লগইন"): হিরো, কেন আমরা (সুবিধা), ফিচার গ্রিড, কীভাবে কাজ করে (রেজিস্টার → approve → চালু), নিরাপত্তা/ডাটা আলাদা, প্রাইসিং (প্ল্যান ঠিক হলে), FAQ, যোগাযোগ, ফুটার
+  - [x] অন্য সফটওয়্যারের সাথে তুলনা: নাম ধরে কিছু নেই; "সাধারণ টাইমার-ভিত্তিক সাসপেন্ড" পদ্ধতির সাথে পার্থক্য; হিরোর কার্ড "উদাহরণ" লেবেলে, নম্বর বানানো; নাম ধরে দাবি নয়; শুধু যাচাইযোগ্য ফিচার-তুলনা (docs/01-এর নোট অনুযায়ী প্রতিযোগী তথ্য সাধারণ জ্ঞান, ডেমো দেখে যাচাই ছাড়া নাম লেখা যাবে না); যে ফিচার এখনো হয়নি (gateway, portal, ইত্যাদি) "শীঘ্রই" লেবেলে
+  - [~] রেসপন্সিভ (মোবাইল-first, ওভারফ্লো নেই ✓), OG/description meta ✓। **বাকি:** dark mode যাচাই, ইংরেজি টগল, OG ছবি, মোবাইলে মেনু, প্রাইসিং সেকশন (প্ল্যান ঠিক হলে), dark/light, দ্রুত লোড, SEO meta + OG, বাংলা ফন্ট; ইংরেজি টগল পরে
+  - [~] ব্রাউজারে মোবাইল/ডেস্কটপ যাচাই ✓; কনটেন্ট এখন `Home.vue`-তে সরাসরি বাংলা (`lang/bn.json`-এ নয়, ইংরেজি টগলের সময় সরানো হবে); test: `HomePageTest`
 - [ ] রিসেলার hierarchy, wallet, wholesale, কমিশন, পোর্টাল
 - [ ] Collector অ্যাপ (অফলাইন-first, settlement)
 - [ ] Technician অ্যাপ (মৌলিক)
