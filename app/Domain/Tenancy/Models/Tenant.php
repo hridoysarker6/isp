@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Tenancy\Models;
 
+use App\Domain\Encryption\Casts\CentralEncrypted;
 use App\Domain\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -29,8 +30,8 @@ class Tenant extends CentralModel
     protected function casts(): array
     {
         return [
-            'db_user' => 'encrypted',
-            'db_password' => 'encrypted',
+            'db_user' => CentralEncrypted::class,
+            'db_password' => CentralEncrypted::class,
             'settings' => 'array',
             'trial_ends_at' => 'datetime',
             'activated_at' => 'datetime',

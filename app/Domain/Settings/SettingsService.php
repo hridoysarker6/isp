@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Settings;
 
+use App\Domain\Encryption\TenantCipher;
 use App\Domain\Events\Dto\EventData;
 use App\Domain\Events\EventPublisher;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 final class SettingsService
@@ -16,6 +16,7 @@ final class SettingsService
         private readonly SettingsCatalog $catalog,
         private readonly SettingsResolver $resolver,
         private readonly EventPublisher $events,
+        private readonly TenantCipher $cipher,
     ) {}
 
     /**
@@ -48,7 +49,7 @@ final class SettingsService
         }
 
         $json = json_encode($value, JSON_THROW_ON_ERROR);
-        $stored = $definition->sensitive ? Crypt::encryptString($json) : $json;
+        $stored = $definition->sensitive ? $this->cipher->encrypt($json) : $json;
 
         DB::connection('tenant')->transaction(function () use ($key, $scope, $scopeId, $from, $stored, $changedBy, $definition, $value): void {
             $now = now()->utc();

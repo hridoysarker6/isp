@@ -1,40 +1,69 @@
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '../components/PlaceholderPattern.vue';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-];
+import type { BreadcrumbItem, SharedData } from '@/types';
+import { Head, usePage } from '@inertiajs/vue3';
+import { Activity, ClipboardCheck, ShieldCheck, Users } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 defineProps<{
-    name?: string;
+    stats: { staff: number; roles: number; events24h: number; pendingApprovals: number };
+    recent: { action: string; result: string; at: string | null }[];
 }>();
+
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
+const page = usePage<SharedData>();
+const firstName = computed(() => page.props.auth.user.name.split(' ')[0]);
+
+const cards = [
+    { key: 'staff', label: 'Active staff', icon: Users },
+    { key: 'roles', label: 'Roles', icon: ShieldCheck },
+    { key: 'events24h', label: 'Audit events (24h)', icon: Activity },
+    { key: 'pendingApprovals', label: 'Pending approvals', icon: ClipboardCheck },
+] as const;
 </script>
 
 <template>
     <Head title="Dashboard" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-            <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-                <div class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <PlaceholderPattern />
-                </div>
-                <div class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <PlaceholderPattern />
-                </div>
-                <div class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <PlaceholderPattern />
-                </div>
+        <div class="flex flex-1 flex-col gap-6 p-4">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Welcome, {{ firstName }}</h1>
+                <p class="text-sm text-muted-foreground">{{ page.props.tenant?.name }}</p>
             </div>
-            <div class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 dark:border-sidebar-border md:min-h-min">
-                <PlaceholderPattern />
+
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Card v-for="c in cards" :key="c.key">
+                    <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardDescription>{{ c.label }}</CardDescription>
+                        <component :is="c.icon" class="size-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div class="text-3xl font-bold">{{ stats[c.key] }}</div>
+                    </CardContent>
+                </Card>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Recent activity</CardTitle>
+                    <CardDescription>Latest entries in the audit log</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p v-if="recent.length === 0" class="text-sm text-muted-foreground">Nothing recorded yet.</p>
+                    <ul v-else class="divide-y">
+                        <li v-for="(r, i) in recent" :key="i" class="flex items-center justify-between py-2 text-sm">
+                            <span class="font-mono">{{ r.action }}</span>
+                            <span class="flex items-center gap-3">
+                                <Badge :variant="r.result === 'allowed' ? 'secondary' : 'destructive'">{{ r.result }}</Badge>
+                                <span class="text-muted-foreground">{{ r.at }}</span>
+                            </span>
+                        </li>
+                    </ul>
+                </CardContent>
+            </Card>
         </div>
     </AppLayout>
 </template>

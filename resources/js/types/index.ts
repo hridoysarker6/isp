@@ -13,20 +13,18 @@ export interface NavItem {
     title: string;
     href: string;
     icon?: LucideIcon;
-    isActive?: boolean;
+}
+
+export interface NavGroup {
+    label: string;
+    items: NavItem[];
 }
 
 export interface SharedData {
     name: string;
-    quote: { message: string; author: string };
+    tenant: { name: string; slug: string } | null;
     auth: Auth;
-    ziggy: {
-        location: string;
-        url: string;
-        port: null | number;
-        defaults: Record<string, unknown>;
-        routes: Record<string, string>;
-    };
+    [key: string]: unknown;
 }
 
 export interface User {
@@ -34,9 +32,6 @@ export interface User {
     name: string;
     email: string;
     avatar?: string;
-    email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
 }
 
 export type BreadcrumbItemType = BreadcrumbItem;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Settings;
 
+use App\Domain\Encryption\TenantCipher;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
@@ -19,6 +19,7 @@ final class SettingsResolver
     public function __construct(
         private readonly SettingsCatalog $catalog,
         private readonly ClockInterface $clock,
+        private readonly TenantCipher $cipher,
     ) {}
 
     public function get(string $key, ?ScopeContext $context = null, ?CarbonImmutable $on = null): mixed
@@ -90,7 +91,7 @@ final class SettingsResolver
 
     private function decode(SettingDefinition $definition, string $stored): mixed
     {
-        $json = $definition->sensitive ? Crypt::decryptString($stored) : $stored;
+        $json = $definition->sensitive ? $this->cipher->decrypt($stored) : $stored;
 
         return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
     }

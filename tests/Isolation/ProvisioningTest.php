@@ -31,7 +31,7 @@ it('provisions a new tenant end to end within a minute', function () {
         ->and($tenant->status)->toBe('active')
         ->and($tenant->operating_mode)->toBe('shadow')
         ->and($tenant->schema_version)->not->toBeNull()
-        ->and(ProvisioningRun::query()->where('tenant_id', $tenant->id)->where('status', 'done')->count())->toBe(5);
+        ->and(ProvisioningRun::query()->where('tenant_id', $tenant->id)->where('status', 'done')->count())->toBe(6);
 
     $users = app(TenantContext::class)->run($tenant->toCurrent(), fn () => DB::connection('tenant')->table('users')->pluck('email')->all());
     expect($users)->toBe(['owner@example.test']);

@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domain\Auth\Http\EnsureSessionIsValid;
+use App\Domain\Tenancy\Http\IdentifyTenant;
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->alias(['session.valid' => EnsureSessionIsValid::class]);
+        $middleware->prependToPriorityList(before: Authenticate::class, prepend: IdentifyTenant::class);
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

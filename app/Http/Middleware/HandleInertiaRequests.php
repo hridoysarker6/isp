@@ -4,49 +4,42 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use Illuminate\Foundation\Inspiring;
+use App\Domain\Tenancy\Models\Tenant;
+use App\Domain\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
+    /** @var string */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
     /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
-        [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
-
-        return array_merge(parent::share($request), [
+        return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'quote' => ['message' => trim($message), 'author' => trim($author)],
+            // The ISP this page belongs to; null on central pages.
+            'tenant' => function (): ?array {
+                $current = app(TenantContext::class)->currentOrNull();
+
+                return $current === null ? null : [
+                    'name' => (string) Tenant::query()->whereKey($current->id)->value('name'),
+                    'slug' => $current->slug,
+                ];
+            },
+            // Lazy: the guard reads the tenant DB, which only has a context once the route middleware ran.
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn () => ($u = $request->user()) === null ? null : ['id' => $u->getAuthIdentifier(), 'name' => $u->name, 'email' => $u->email],
             ],
-        ]);
+        ];
     }
 }

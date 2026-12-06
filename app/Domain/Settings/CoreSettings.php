@@ -49,6 +49,8 @@ final class CoreSettings
             new SettingDefinition('branding.accent', 'enum', 'indigo', [S::Tenant, S::Reseller], ['indigo', 'blue', 'teal', 'green', 'purple', 'magenta', 'orange', 'slate']),
             new SettingDefinition('events.retention_days', 'int', 30, [S::Tenant], min: 1, max: 3650),
             new SettingDefinition('security.step_up.window_min', 'int', 5, [S::Tenant], min: 1, max: 60),
+            new SettingDefinition('security.login.max_attempts', 'int', 5, [S::Tenant], min: 3, max: 20),
+            new SettingDefinition('security.login.lock_minutes', 'int', 15, [S::Tenant], min: 1, max: 1440),
             new SettingDefinition('security.approval.expiry_hours', 'int', 24, [S::Tenant], min: 1, max: 720),
             new SettingDefinition('security.approval.sole_owner_self_approve', 'bool', true, [S::Tenant]),
         ];

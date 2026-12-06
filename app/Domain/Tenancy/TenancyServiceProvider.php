@@ -13,6 +13,7 @@ use App\Domain\Tenancy\Migration\MigrateTenantsCommand;
 use App\Domain\Tenancy\Provisioning\Steps\Activate;
 use App\Domain\Tenancy\Provisioning\Steps\CreateAdmin;
 use App\Domain\Tenancy\Provisioning\Steps\CreateDatabase;
+use App\Domain\Tenancy\Provisioning\Steps\CreateDataKey;
 use App\Domain\Tenancy\Provisioning\Steps\MigrateDatabase;
 use App\Domain\Tenancy\Provisioning\Steps\SeedDatabase;
 use App\Domain\Tenancy\Provisioning\TenantProvisioner;
@@ -41,6 +42,7 @@ final class TenancyServiceProvider extends ServiceProvider
             $app->make(CreateDatabase::class),
             $app->make(MigrateDatabase::class),
             $app->make(SeedDatabase::class),
+            $app->make(CreateDataKey::class),
             $app->make(CreateAdmin::class),
             $app->make(Activate::class),
         ]));
