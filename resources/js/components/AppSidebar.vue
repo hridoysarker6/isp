@@ -4,7 +4,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGroup } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Building2, Contact, FileUp, KeyRound, LayoutGrid, Package, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
+import { Building2, Contact, FileUp, KeyRound, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 // Modules appear here as they are built; every item must point at a real page.
@@ -23,6 +23,8 @@ const groups: NavGroup[] = [
             { title: 'Staff', href: '/admin/users', icon: Users, permission: 'users.manage' },
             { title: 'Settings', href: '/admin/settings', icon: Settings, permission: 'settings.billing' },
             { title: 'Targets & discounts', href: '/admin/targets', icon: Target, permission: 'discounts.apply' },
+            { title: 'Routers', href: '/admin/routers', icon: Router, permission: 'routers.view' },
+            { title: 'IP log', href: '/admin/compliance', icon: Fingerprint, permission: 'compliance.ip_lookup' },
             { title: 'Roles & rights', href: '/admin/roles', icon: KeyRound, permission: 'roles.manage' },
             { title: 'Audit log', href: '/admin/audit', icon: ScrollText, permission: 'audit.view' },
         ],

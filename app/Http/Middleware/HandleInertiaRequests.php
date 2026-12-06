@@ -70,6 +70,8 @@ class HandleInertiaRequests extends Middleware
                     'display_name' => $settings->string('branding.display_name') ?: null,
                 ];
             },
+            // One-shot message from the last action (e.g. "Connected to router").
+            'flash' => fn (): ?string => $request->hasSession() ? $request->session()->get('status') : null,
             // Language, timezone and digits of this ISP.
             'locale' => fn (): string => $profileOf()['locale'] ?? 'en',
             'timezone' => fn (): string => $profileOf()['timezone'] ?? 'Asia/Dhaka',

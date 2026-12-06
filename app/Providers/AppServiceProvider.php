@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Network\Drivers\MikroTikDriver;
+use App\Domain\Network\NetworkDriver;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Psr\Clock\ClockInterface;
@@ -16,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(NetworkDriver::class, MikroTikDriver::class);
         $this->app->singleton(ClockInterface::class, fn (): ClockInterface => new NativeClock('UTC'));
     }
 

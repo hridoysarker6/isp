@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Operations;
 
 use App\Domain\Ledger\LedgerVerifier;
+use App\Domain\Network\NetworkCommands;
+use App\Domain\Network\Reconciler;
+use App\Domain\Network\SessionMonitor;
 use App\Domain\Permissions\ApprovalService;
 use App\Domain\Permissions\AuditLogger;
 use App\Domain\Settings\SettingsResolver;
@@ -19,7 +22,7 @@ use Psr\Clock\ClockInterface;
  */
 final class TenantTasks
 {
-    public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune'];
+    public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune', 'network.dispatch', 'network.sessions', 'network.reconcile'];
 
     public function __construct(
         private readonly ApprovalService $approvals,
@@ -27,6 +30,9 @@ final class TenantTasks
         private readonly AuditLogger $audit,
         private readonly SettingsResolver $settings,
         private readonly ClockInterface $clock,
+        private readonly NetworkCommands $network,
+        private readonly SessionMonitor $sessions,
+        private readonly Reconciler $reconciler,
     ) {}
 
     /** @return array<string, int> what the task did, for logs and tests */
@@ -37,6 +43,9 @@ final class TenantTasks
             'ledger.verify' => $this->verifyLedger(),
             'events.prune' => $this->pruneEvents(),
             'idempotency.prune' => ['deleted' => DB::connection('tenant')->table('idempotency_keys')->where('expires_at', '<', $this->utc())->delete()],
+            'network.dispatch' => $this->network->runDue(),
+            'network.sessions' => ['routers' => count($this->sessions->pollAll())],
+            'network.reconcile' => ['routers' => count($this->reconciler->runAll())],
             default => throw new InvalidArgumentException("Unknown tenant task {$task}."),
         };
     }

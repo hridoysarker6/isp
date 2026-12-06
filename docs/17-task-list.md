@@ -43,17 +43,17 @@
 - [x] Business Target (অগ্রগতিসহ), Discount plan কাঠামো
 
 ## Phase 3: Network Layer ও Shadow
-- [ ] VPN/tunnel, `router_tunnels`, provisioning স্ক্রিপ্ট, health
-- [ ] `NetworkDriver`, MikroTik driver, FakeDriver
-- [ ] Router CRUD, circuit breaker, fail-open
-- [ ] `network_commands` outbox
-- [ ] PPPoE secret/profile/pool সিঙ্ক, সেশন মনিটর, `session_history`, usage
-- [ ] Read-only discovery
-- [ ] CGNAT/NAT লগ
-- [ ] ShadowModeGuard, `write_owner`, shadow_command_log
-- [ ] Reconciliation জব ও রিপোর্ট
-- [ ] Router snapshot ও rollback
-- [ ] নেটওয়ার্ক UI
+- [x] VPN/tunnel, `router_tunnels`, provisioning স্ক্রিপ্ট, health (concentrator নিজে এখনো নেই; handshake আসে `recordHandshake` দিয়ে)
+- [x] `NetworkDriver`, MikroTik driver (API client written, not yet run against a real router), FakeDriver
+- [x] Router CRUD, circuit breaker, fail-open
+- [x] `network_commands` outbox
+- [x] PPPoE secret/profile/pool সিঙ্ক, সেশন মনিটর, `session_history`, usage (usage এখন শুধু sessions/online_seconds; bytes নয়)
+- [x] Read-only discovery
+- [x] CGNAT/NAT লগ (deterministic মোড; syslog মোড ও retention/আর্কাইভ বাকি)
+- [x] ShadowModeGuard, `write_owner`, shadow_command_log
+- [x] Reconciliation জব ও রিপোর্ট
+- [x] Router snapshot ও rollback
+- [x] নেটওয়ার্ক UI (routers, router detail, IP log; online-sessions আলাদা পেজ নেই)
 
 ## Phase 4: Billing, Payments, SMS
 - [ ] সাইকেল/proration/VAT/রাউন্ডিং

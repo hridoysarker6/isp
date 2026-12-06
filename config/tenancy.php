@@ -19,4 +19,12 @@ return [
 
     // Folder with the mysql and mysqldump programs; empty means "found on PATH" (Linux servers, CI).
     'mysql_bin_dir' => env('MYSQL_BIN_DIR', ''),
+
+    // Our VPN concentrator, as routers see it. The platform-wide tunnel address plan lives in this /16.
+    'concentrator' => [
+        'endpoint' => env('VPN_CONCENTRATOR_ENDPOINT', 'vpn.isp.test:13231'),
+        'public_key' => env('VPN_CONCENTRATOR_PUBLIC_KEY', ''),
+        'address' => env('VPN_CONCENTRATOR_ADDRESS', '10.200.0.1'),
+        'network_prefix' => '10.200',
+    ],
 ];

@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /** Scheduler entry point: one job per live ISP, nothing tenant-specific happens in this process. */
 final class RunTenantTaskCommand extends Command
 {
-    protected $signature = 'tenants:run {task : one of '.'approvals.expire, ledger.verify, events.prune, idempotency.prune'.'} {--sync : Run in this process instead of queueing}';
+    protected $signature = 'tenants:run {task : one of '.'approvals.expire, ledger.verify, events.prune, idempotency.prune, network.dispatch, network.sessions, network.reconcile'.'} {--sync : Run in this process instead of queueing}';
 
     protected $description = 'Run a housekeeping task for every live ISP';
 
