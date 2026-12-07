@@ -50,10 +50,17 @@ final class RoleCatalog
             $out[] = ['module' => (string) $m, 'items' => $items];
         }
 
+        $set = $db->table('role_limits')->where('role_id', $role->id)->pluck('value', 'key');
+        $limits = [];
+        foreach (PermissionMatrix::ENFORCED_LIMITS as $permission => $key) {
+            if (($grades[$permission] ?? null) === Grade::Limited->value) {
+                $limits[] = ['key' => $key, 'value' => (int) ($set[$key] ?? 0), 'unit' => str_ends_with($key, '_minor') ? 'minor' : 'count'];
+            }
+        }
+
         return [
             'code' => (string) $role->code, 'name' => (string) $role->name, 'is_system' => (bool) $role->is_system, 'modules' => $out,
-            'limits' => $db->table('role_limits')->where('role_id', $role->id)->orderBy('key')->get()
-                ->map(fn ($l): array => ['key' => (string) $l->key, 'value' => (int) $l->value, 'unit' => (string) $l->unit])->values()->all(),
+            'limits' => $limits,
         ];
     }
 }

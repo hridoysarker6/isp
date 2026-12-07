@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Approvals\ApprovalDesk;
 use App\Domain\Billing\BillingViews;
 use App\Domain\Billing\Recharges;
 use App\Domain\Billing\Taka;
@@ -68,9 +69,9 @@ class PaymentController extends Controller
     public function refund(Request $request, int $payment): RedirectResponse
     {
         $d = $request->validate(['amount' => ['required', 'string', 'max:20'], 'reason' => ['required', 'string', 'max:255'], 'money_account_id' => ['required', 'integer']]);
-        $this->payments->refund($this->actor($request), $payment, Taka::toMinor($d['amount']), $d['reason'], (int) $d['money_account_id']);
+        $sent = app(ApprovalDesk::class)->refund($this->actor($request), $payment, Taka::toMinor($d['amount']), $d['reason'], (int) $d['money_account_id']);
 
-        return back()->with('status', 'Refund recorded.');
+        return back()->with('status', $sent ? 'This is more than your limit, so it was sent for approval.' : 'Refund recorded.');
     }
 
     public function recharge(Request $request, int $connection): RedirectResponse

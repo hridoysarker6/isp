@@ -25,8 +25,8 @@ final class ResellerLogins
         if (! in_array($role, ['owner', 'staff'], true)) {
             throw new PermissionException('A reseller login is either owner or staff.');
         }
-        if (mb_strlen($temporaryPassword) < 12) {
-            throw new PermissionException('The temporary password needs at least 12 characters.');
+        if (mb_strlen($temporaryPassword) < 8) {
+            throw new PermissionException('The temporary password needs at least 8 characters.');
         }
         $db = DB::connection('tenant');
         $db->table('resellers')->where('id', $resellerId)->first() ?? throw new PermissionException('Unknown reseller.');
@@ -70,8 +70,8 @@ final class ResellerLogins
         $this->authorizer->ensure($actorId, 'resellers.manage');
         $this->authorizer->ensure($actorId, 'users.manage');
         $this->own($resellerId, $userId);
-        if (mb_strlen($temporaryPassword) < 12) {
-            throw new PermissionException('The temporary password needs at least 12 characters.');
+        if (mb_strlen($temporaryPassword) < 8) {
+            throw new PermissionException('The temporary password needs at least 8 characters.');
         }
         DB::connection('tenant')->table('users')->where('id', $userId)->update(['password' => Hash::make($temporaryPassword), 'must_change_password' => true, 'remember_token' => null]);
         $this->audit->record($actorId, 'reseller.login_password_reset', 'allowed', 'reseller', $resellerId, meta: ['user_id' => $userId]);

@@ -42,7 +42,7 @@ class StaffController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email:rfc', 'max:190', Rule::unique('central.platform_users', 'email')],
             'role' => ['required', Rule::in(PlatformGate::ROLES)],
-            'password' => ['required', 'string', Password::min(12)],
+            'password' => ['required', 'string', Password::defaults()],
         ]);
         $user = PlatformUser::query()->create(['name' => $data['name'], 'email' => mb_strtolower($data['email']), 'role' => $data['role'], 'password' => $data['password'], 'status' => 'active']);
         $audit->record((int) $request->user('platform')?->getAuthIdentifier(), 'platform.staff_create', 'allowed', meta: ['user' => $user->id, 'role' => $user->role], ip: $request->ip());
@@ -82,7 +82,7 @@ class StaffController extends Controller
     {
         $this->allow($request);
         $target = PlatformUser::query()->findOrFail($user);
-        $data = $request->validate(['password' => ['required', 'string', Password::min(12)]]);
+        $data = $request->validate(['password' => ['required', 'string', Password::defaults()]]);
         $target->forceFill(['password' => $data['password'], 'remember_token' => null])->save();
         $audit->record((int) $request->user('platform')?->getAuthIdentifier(), 'platform.staff_password_reset', 'allowed', meta: ['user' => $target->id], ip: $request->ip());
 

@@ -46,6 +46,14 @@ final class PermissionMatrix
         'expenses.approve' => 'expense_approve_minor',
     ];
 
+    /** The limits some action really checks today; only these are offered for editing. */
+    public const ENFORCED_LIMITS = [
+        'payments.refund' => 'refund_minor',
+        'service.promise' => 'promise_days',
+        'discounts.apply' => 'discount_percent',
+        'payments.backdate' => 'backdate_days',
+    ];
+
     /** Default role limits (docs/13 §৫). Money in poisha. */
     public const DEFAULT_LIMITS = [
         'manager' => ['discount_percent' => 10, 'promise_days' => 7, 'refund_minor' => 100_000, 'bulk_sms_count' => 500, 'expense_approve_minor' => 1_000_000],

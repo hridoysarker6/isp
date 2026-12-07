@@ -80,7 +80,7 @@ const toggle = (m: Member) => {
                                     <form v-else class="flex flex-wrap items-end gap-3" @submit.prevent="setPassword(m)">
                                         <div class="grid gap-1"><Label :for="`p${m.id}`">New password for {{ m.name }}</Label><Input :id="`p${m.id}`" v-model="reset.password" type="password" autocomplete="new-password" class="w-72" /><InputError :message="reset.errors.password" /></div>
                                         <Button :disabled="reset.processing">Set password</Button><Button type="button" variant="ghost" @click="open = null">Cancel</Button>
-                                        <p class="w-full text-xs text-muted-foreground">At least 12 characters. Tell them in person or by phone; they can change it under "Password &amp; profile".</p>
+                                        <p class="w-full text-xs text-muted-foreground">At least 8 characters. Tell them in person or by phone; they can change it under "Password &amp; profile".</p>
                                     </form>
                                 </td>
                             </tr>

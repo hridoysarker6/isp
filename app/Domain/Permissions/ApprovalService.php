@@ -30,6 +30,11 @@ final class ApprovalService
         if (! PermissionMatrix::exists($permission)) {
             throw new PermissionException("Unknown permission {$permission}.");
         }
+        if ($subjectId !== null && DB::connection('tenant')->table('approval_requests')->where('action_type', $actionType)
+            ->where('subject_type', $subjectType)->where('subject_id', $subjectId)->where('status', 'pending')
+            ->where('expires_at', '>=', $this->now()->format('Y-m-d H:i:s'))->exists()) {
+            throw new PermissionException('This is already waiting for approval.');
+        }
         $id = (string) Str::ulid();
         $now = $this->now();
         $hours = $this->settings->int('security.approval.expiry_hours');
@@ -114,6 +119,18 @@ final class ApprovalService
             ]);
             DB::connection('tenant')->table('approval_requests')->where('id', $approvalId)->update(['status' => 'rejected', 'updated_at' => $this->now()->format('Y-m-d H:i:s')]);
             $this->audit->record($approverId, 'approval.rejected', 'allowed', 'approval_request', null, $approvalId, reason: $reason);
+        });
+    }
+
+    public function cancel(int $requesterId, string $approvalId): void
+    {
+        DB::connection('tenant')->transaction(function () use ($requesterId, $approvalId): void {
+            $req = $this->lockPending($approvalId);
+            if ((int) $req->requester_id !== $requesterId) {
+                throw new PermissionException('Only the person who asked can take a request back.');
+            }
+            DB::connection('tenant')->table('approval_requests')->where('id', $approvalId)->update(['status' => 'cancelled', 'updated_at' => $this->now()->format('Y-m-d H:i:s')]);
+            $this->audit->record($requesterId, 'approval.cancelled', 'allowed', 'approval_request', null, $approvalId);
         });
     }
 

@@ -27,6 +27,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Password::defaults(fn (): Password => Password::min(10));
+        Password::defaults(fn (): Password => Password::min(8)->max(100));
     }
 }

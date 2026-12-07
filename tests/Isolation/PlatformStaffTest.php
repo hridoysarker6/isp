@@ -32,10 +32,10 @@ it('lets only an owner open the staff list, and shows each role what it may do i
         ->and($perms('support'))->toBe(['tenants.view', 'impersonate']);
 });
 
-it('adds a person with a strong password, and refuses a weak one, a repeat email or an unknown role', function () {
+it('adds a person with an 8 character password, and refuses a shorter one, a repeat email or an unknown role', function () {
     $post = fn (array $d) => $this->actingAs($this->owner, 'platform')->post(($this->c)('staff'), $d + ['name' => 'New One', 'email' => 'new@ps.test', 'role' => 'support', 'password' => 'a-long-enough-pass']);
 
-    $post(['password' => 'short'])->assertSessionHasErrors('password');
+    $post(['password' => 'seven77'])->assertSessionHasErrors('password');
     $post(['role' => 'god'])->assertSessionHasErrors('role');
     $post(['email' => 'SUPPORT@ps.test'])->assertSessionHasErrors('email');
     expect(PlatformUser::query()->where('email', 'new@ps.test')->exists())->toBeFalse();
@@ -77,15 +77,15 @@ it('signs a switched-off person out on their next click and keeps them out', fun
     $this->post(($this->c)('login'), ['email' => 'support@ps.test', 'password' => 'platform-pass-12345'])->assertSessionHasErrors('email');
 });
 
-it('lets an owner set a new password for someone, and checks its strength', function () {
+it('lets an owner set a new password for someone, and checks its length', function () {
     $put = fn ($by, array $d) => $this->actingAs($by, 'platform')->put(($this->c)("staff/{$this->support->id}/password"), $d);
 
     $put($this->billing, ['password' => 'brand-new-password-1'])->assertForbidden();
-    $put($this->owner, ['password' => 'tooshort'])->assertSessionHasErrors('password');
+    $put($this->owner, ['password' => 'seven77'])->assertSessionHasErrors('password');
     expect(Hash::check('platform-pass-12345', $this->support->refresh()->password))->toBeTrue();
 
-    $put($this->owner, ['password' => 'brand-new-password-1'])->assertSessionHasNoErrors();
-    expect(Hash::check('brand-new-password-1', $this->support->refresh()->password))->toBeTrue();
+    $put($this->owner, ['password' => '12345abc'])->assertSessionHasNoErrors();
+    expect(Hash::check('12345abc', $this->support->refresh()->password))->toBeTrue();
     expect(DB::connection('central')->table('platform_audit_logs')->where('action', 'platform.staff_password_reset')->exists())->toBeTrue();
 });
 

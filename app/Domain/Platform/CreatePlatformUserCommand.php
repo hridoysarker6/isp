@@ -6,6 +6,7 @@ namespace App\Domain\Platform;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 final class CreatePlatformUserCommand extends Command
 {
@@ -15,10 +16,10 @@ final class CreatePlatformUserCommand extends Command
 
     public function handle(): int
     {
-        $password = (string) ($this->option('password') ?: $this->secret('Password (min 12 characters)'));
+        $password = (string) ($this->option('password') ?: $this->secret('Password (min 8 characters)'));
         $v = Validator::make(
             ['email' => $this->argument('email'), 'role' => $this->argument('role'), 'password' => $password],
-            ['email' => ['required', 'email', 'unique:central.platform_users,email'], 'role' => ['in:'.implode(',', PlatformGate::ROLES)], 'password' => ['required', 'min:12']],
+            ['email' => ['required', 'email', 'unique:central.platform_users,email'], 'role' => ['in:'.implode(',', PlatformGate::ROLES)], 'password' => ['required', Password::defaults()]],
         );
         if ($v->fails()) {
             $this->error(implode(' ', $v->errors()->all()));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Permissions\Grade;
+use App\Domain\Permissions\PermissionMatrix;
 use App\Domain\Permissions\RoleAdministration;
 use App\Domain\Permissions\RoleCatalog;
 use App\Http\Controllers\Controller;
@@ -53,7 +54,7 @@ class RoleController extends Controller
 
     public function limit(Request $request, string $role): RedirectResponse
     {
-        $d = $request->validate(['key' => ['required', 'string', 'max:60'], 'value' => ['required', 'integer', 'min:0']]);
+        $d = $request->validate(['key' => ['required', Rule::in(array_values(PermissionMatrix::ENFORCED_LIMITS))], 'value' => ['required', 'integer', 'min:0']]);
         $this->roles->setLimit($this->actor($request), $role, $d['key'], (int) $d['value']);
 
         return back();

@@ -51,7 +51,7 @@ const login = useForm({ name: '', email: '', role: 'owner', password: '' });
 const addLogin = () => login.post(route('admin.resellers.login.add', { reseller: props.reseller.id }), { preserveScroll: true, onSuccess: () => login.reset() });
 const setLogin = (id: number, active: boolean) => router.patch(route('admin.resellers.login.active', { reseller: props.reseller.id, user: id }), { active }, { preserveScroll: true });
 const resetLogin = (id: number) => {
-    const password = window.prompt(t('New temporary password (at least 12 characters)'));
+    const password = window.prompt(t('New temporary password (at least 8 characters)'));
     if (password) router.post(route('admin.resellers.login.reset', { reseller: props.reseller.id, user: id }), { password }, { preserveScroll: true });
 };
 const recharge = (id: number) => router.post(route('admin.resellers.recharge', { reseller: props.reseller.id, connection: id }), {}, { preserveScroll: true });
@@ -139,7 +139,7 @@ const low = computed(() => props.reseller.low_balance_minor > 0 && props.balance
                     <form class="grid gap-2 md:grid-cols-5" @submit.prevent="addLogin">
                         <Input v-model="login.name" :placeholder="t('Name')" required /><Input v-model="login.email" type="email" :placeholder="t('Email')" required />
                         <select v-model="login.role" class="rounded-md border bg-background px-2 text-sm"><option value="owner">{{ t('owner') }}</option><option value="staff">{{ t('staff') }}</option></select>
-                        <Input v-model="login.password" type="password" autocomplete="new-password" :placeholder="t('Temporary password (12+)')" required /><Button size="sm">{{ t('Add login') }}</Button>
+                        <Input v-model="login.password" type="password" autocomplete="new-password" :placeholder="t('Temporary password (8+)')" required /><Button size="sm">{{ t('Add login') }}</Button>
                     </form>
                     <InputError :message="login.errors.email || login.errors.password || login.errors.name" />
                 </CardContent>

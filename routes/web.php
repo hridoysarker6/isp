@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Operations\HealthController;
+use App\Http\Controllers\Admin\ApprovalController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\CollectorController as AdminCollectorController;
@@ -285,6 +286,10 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::patch('resellers/{reseller}/logins/{user}', [ResellerController::class, 'loginActive'])->whereNumber(['reseller', 'user'])->name('admin.resellers.login.active');
             Route::post('resellers/{reseller}/logins/{user}/password', [ResellerController::class, 'loginReset'])->whereNumber(['reseller', 'user'])->name('admin.resellers.login.reset');
             Route::get('audit', [AuditController::class, 'index'])->name('admin.audit');
+            Route::get('approvals', [ApprovalController::class, 'index'])->name('admin.approvals');
+            Route::post('approvals/{approval}/approve', [ApprovalController::class, 'approve'])->whereAlphaNumeric('approval')->name('admin.approvals.approve');
+            Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])->whereAlphaNumeric('approval')->name('admin.approvals.reject');
+            Route::post('approvals/{approval}/cancel', [ApprovalController::class, 'cancel'])->whereAlphaNumeric('approval')->name('admin.approvals.cancel');
         });
     });
 

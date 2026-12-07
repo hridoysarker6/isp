@@ -59,6 +59,7 @@ const applyPackage = () => router.post(route('admin.connections.package', { conn
             <Badge :variant="syncTone(service.sync_status)">{{ t('router') }}: {{ service.sync_status }}</Badge>
         </CardTitle></CardHeader>
         <CardContent class="space-y-4 text-sm">
+            <p v-if="page.props.flash" class="rounded-md border p-3">{{ page.props.flash }}</p>
             <InputError :message="errors.user" />
             <div class="space-y-1">
                 <p class="font-medium">{{ t('Why') }}</p>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Approvals\ApprovalDesk;
 use App\Domain\Service\PackageChanges;
 use App\Domain\Service\ServiceActions;
 use App\Domain\Service\ServiceViews;
@@ -90,9 +91,9 @@ class ServiceController extends Controller
     public function promise(Request $request, int $connection): RedirectResponse
     {
         $d = $request->validate(['until' => ['required', 'date_format:Y-m-d'], 'note' => ['nullable', 'string', 'max:255']]);
-        $this->actions->promise($this->actor($request), $connection, $d['until'], $d['note'] ?? null);
+        $sent = app(ApprovalDesk::class)->promise($this->actor($request), $connection, $d['until'], $d['note'] ?? null);
 
-        return back()->with('status', 'Promise saved. The line stays on until then.');
+        return back()->with('status', $sent ? 'This is more than your limit, so it was sent for approval.' : 'Promise saved. The line stays on until then.');
     }
 
     public function exempt(Request $request, int $connection): RedirectResponse

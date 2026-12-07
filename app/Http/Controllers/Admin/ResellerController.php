@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -103,7 +104,7 @@ class ResellerController extends Controller
 
     public function loginAdd(Request $request, int $reseller): RedirectResponse
     {
-        $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:190'], 'role' => ['required', Rule::in(['owner', 'staff'])], 'password' => ['required', 'string', 'min:12', 'max:100']]);
+        $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:190'], 'role' => ['required', Rule::in(['owner', 'staff'])], 'password' => ['required', 'string', Password::defaults()]]);
         $this->logins->add($this->actor($request), $reseller, $d['name'], $d['email'], $d['role'], $d['password']);
 
         return back()->with('status', 'Login created. They must change the password when they first sign in.');
@@ -119,7 +120,7 @@ class ResellerController extends Controller
 
     public function loginReset(Request $request, int $reseller, int $user): RedirectResponse
     {
-        $d = $request->validate(['password' => ['required', 'string', 'min:12', 'max:100']]);
+        $d = $request->validate(['password' => ['required', 'string', Password::defaults()]]);
         $this->logins->resetPassword($this->actor($request), $reseller, $user, $d['password']);
 
         return back()->with('status', 'Password reset. They must change it when they next sign in.');

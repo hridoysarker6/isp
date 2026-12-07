@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
@@ -41,7 +42,7 @@ class RegisterController extends Controller
             'owner_name' => ['required', 'string', 'min:2', 'max:120'],
             'owner_phone' => ['required', 'string', 'regex:/^(\+?88)?01[3-9][0-9]{8}$/'],
             'owner_email' => ['required', 'email:rfc', 'max:190'],
-            'password' => ['required', 'string', 'min:12', 'max:100', 'confirmed'],
+            'password' => ['required', 'string', Password::defaults(), 'confirmed'],
         ]);
 
         try {

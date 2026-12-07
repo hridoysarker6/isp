@@ -92,7 +92,7 @@ const submit = () => form.post('/register', { onFinish: () => form.reset('passwo
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-1">
-                            <Label for="password">পাসওয়ার্ড (কমপক্ষে ১২ অক্ষর)</Label>
+                            <Label for="password">পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</Label>
                             <Input id="password" v-model="form.password" type="password" autocomplete="new-password" required />
                             <InputError :message="form.errors.password" />
                         </div>

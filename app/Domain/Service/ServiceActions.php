@@ -35,25 +35,9 @@ final class ServiceActions
     /** "I will pay by the 20th": the line stays on until then; the invoice and expiry never change. */
     public function promise(int $actorId, int $connectionId, string $until, ?string $note = null): int
     {
-        $conn = $this->connection($actorId, $connectionId, 'service.promise');
-        $today = $this->clock->today();
-        $date = $this->date($until);
-        $days = (int) $today->diffInDays($date, false);
-        if ($days < 1) {
-            throw new PermissionException('A promise must end after today.');
-        }
+        ['conn' => $conn, 'date' => $date, 'days' => $days] = $this->assertPromisable($actorId, $connectionId, $until);
         $this->authorizer->ensure($actorId, 'service.promise', amount: $days);
-        if ($days > $this->settings->int('promise.max_days')) {
-            throw new PermissionException(__('A promise cannot be longer than :days days.', ['days' => $this->settings->int('promise.max_days')]));
-        }
         $db = DB::connection('tenant');
-        if ($db->table('promises')->where('connection_id', $connectionId)->where('status', 'active')->exists()) {
-            throw new PermissionException('This connection already has a promise running.');
-        }
-        $monthStart = $today->startOfMonth()->toDateString();
-        if ($db->table('promises')->where('connection_id', $connectionId)->where('created_at', '>=', $monthStart.' 00:00:00')->count() >= $this->settings->int('promise.max_per_month')) {
-            throw new PermissionException('This connection has used all its promises for the month.');
-        }
 
         return $db->transaction(function () use ($actorId, $conn, $date, $note): int {
             $db = DB::connection('tenant');
@@ -67,6 +51,36 @@ final class ServiceActions
 
             return $id;
         });
+    }
+
+    /**
+     * Whether this promise could be made at all, whoever makes it. The role's own day limit is not judged here: a promise
+     * past it is sent for approval.
+     *
+     * @return array{conn: stdClass, date: CarbonImmutable, days: int}
+     */
+    public function assertPromisable(int $actorId, int $connectionId, string $until): array
+    {
+        $conn = $this->connection($actorId, $connectionId, 'service.promise');
+        $today = $this->clock->today();
+        $date = $this->date($until);
+        $days = (int) $today->diffInDays($date, false);
+        if ($days < 1) {
+            throw new PermissionException('A promise must end after today.');
+        }
+        if ($days > $this->settings->int('promise.max_days')) {
+            throw new PermissionException(__('A promise cannot be longer than :days days.', ['days' => $this->settings->int('promise.max_days')]));
+        }
+        $db = DB::connection('tenant');
+        if ($db->table('promises')->where('connection_id', $connectionId)->where('status', 'active')->exists()) {
+            throw new PermissionException('This connection already has a promise running.');
+        }
+        $monthStart = $today->startOfMonth()->toDateString();
+        if ($db->table('promises')->where('connection_id', $connectionId)->where('created_at', '>=', $monthStart.' 00:00:00')->count() >= $this->settings->int('promise.max_per_month')) {
+            throw new PermissionException('This connection has used all its promises for the month.');
+        }
+
+        return ['conn' => $conn, 'date' => $date, 'days' => $days];
     }
 
     public function cancelPromise(int $actorId, int $promiseId): void

@@ -27,7 +27,8 @@
   - [x] guard test `LocaleBrandingTest`: কোনো `t('…')`/`__('…')`-এর বাংলা না থাকলে, placeholder হারালে বা বাংলা অঙ্ক ঢুকলে ফেল
   - [ ] বাকি: central/রেজিস্ট্রেশন/হোম পাতা (সরাসরি বাংলা লেখা), কিছু ডেটা-লেবেল (যেমন টাকার অ্যাকাউন্টের নাম "Collector …") (SMS টেমপ্লেট একটি সংস্করণেই থাকবে, সিদ্ধান্ত হয়েছে)
   - [x] Platform admin (`admin.isp.test`): ড্যাশবোর্ড (ISP সংখ্যা, MRR, কাস্টমার ট্রেন্ড, মেয়াদ-শেষ তালিকা, সিস্টেম হেলথ), Plans পাতা (তৈরি/বদল), প্ল্যান বদল ও subscription বাতিল, Audit log পাতা
-  - [ ] Platform admin বাকি: platform staff ব্যবস্থাপনা পাতা, ISP-র suspend/terminate, ISP-ভিত্তিক ব্যবহার-সীমা সতর্কতা, চালান/ইনভয়েস ইতিহাস
+  - [x] Platform admin: সাইডবার, platform staff ব্যবস্থাপনা, নিজের পাসওয়ার্ড বদল, subscription পেমেন্টের ইতিহাস
+  - [ ] Platform admin বাকি: ISP-র suspend/terminate, ISP-ভিত্তিক ব্যবহার-সীমা সতর্কতা, চালান/ইনভয়েস ইতিহাস
 - [~] Observability: structured JSON log + correlation_id + `/health` হয়েছে। **বাকি (deployment):** error tracking (Sentry), Horizon (শুধু Linux), মেট্রিক ড্যাশবোর্ড
 - [x] Per-tenant backup/restore (ডেটা-key সহ, checksum, অন্য ISP-র ব্যাকআপ প্রত্যাখ্যান)
 - [x] Tenant-প্রতি queue concurrency সীমা, scheduler fan-out `tenants:run`
@@ -130,13 +131,16 @@
   - [x] **Collector backend + স্ক্রিন**: ISP কালেক্টর যোগ করে (নগদ সীমা, আলাদা `collector` cash account), কাস্টমার বরাদ্দ (রুটসহ) — `/admin/collectors`। কালেক্টরের ফোনে (`/collector`): হাতে নগদ বনাম সীমা, নিজের কাস্টমার ও বকেয়া, নগদ নেওয়া (idempotent `client_uuid`; সীমা ছুঁলে বন্ধ), আজকের তালিকা, নগদ জমা (settlement)। ISP-র দ্বিতীয় ব্যক্তি drawer/bank বেছে অনুমোদন করে (Dr drawer / Cr collector cash; ৳ কম আনলে বাকিটা কালেক্টরের হাতেই থাকে) বা আপত্তি জানায়। `collector/sync` (অফলাইন ব্যাচ, প্রতি লাইন আলাদা, একই ব্যাচ দুবার = একই উত্তর, ৭২ ঘণ্টার বেশি পুরনো নয়) হয়ে আছে। Test: `CollectorTest` (৫টি); ডেমোতে ব্রাউজারে যাচাই (৳৩০০ নেওয়া, সীমায় আটকানো, ৳২৯০ জমা, অনুমোদন → হাতে ৳১০)
   - [ ] **বাকি (অফলাইন PWA পরে, সিদ্ধান্ত হয়েছে):** ফোনে অফলাইন কিউ (IndexedDB) + service worker + manifest (ইনস্টলযোগ্য PWA), ফোনে `collector/sync` চালানো, রুট-ভিত্তিক দিন/বার, কালেক্টরের ছাড় (`collector.can_give_discount`), ফোন নম্বর মাস্কিং সিদ্ধান্ত (ব্লকার: কালেক্টর কি পূর্ণ নম্বর দেখবে?), কালেক্টর রিপোর্ট, দিনের শেষে settlement রিমাইন্ডার
 - [ ] Technician অ্যাপ (মৌলিক)
-- [ ] Maker-checker UI, role limits UI, access-review
+- [~] Maker-checker UI, role limits UI, access-review
+  - [x] `/admin/approvals`: সীমার বাইরের **refund** ও **promise-to-pay** অনুরোধ হয়ে জমা হয়; যার সীমা বেশি তিনি কারণ লিখে অনুমোদন দিলে কাজটা তখনই হয় (refund-এ step-up), না করতে বা নিজের অনুরোধ ফিরিয়ে নিতে পারে। Test: `ApprovalDeskTest`
+  - [x] রোল পাতায় সীমা (ফেরত ৳, promise দিন, ছাড় %, backdate দিন) বদলানো যায়, system রোলেরও
+  - [ ] বাকি: অন্য কাজ (ছাড়, reversal, write-off, `abuse_legal`, bulk SMS) approval-এ যুক্ত করা, অনুমোদনকারীকে নোটিফিকেশন, access-review রিপোর্ট
 - [ ] Migration cutover টুল ও rollback
 - [ ] অনবোর্ডিং, demo tenant (ভিডিও পরে, সিদ্ধান্ত হয়েছে)
 - [ ] পাইলট #১ ও #২
 
 ## Phase 7a / 7b / 8 / 9
-- [ ] 7a: অনলাইন gateway (সিদ্ধান্ত: প্রতি ISP নিজের merchant অ্যাকাউন্ট ও credential বসাবে, encrypted; সরাসরি ISP-র অ্যাকাউন্টে টাকা; SSLCommerz, bKash, Nagad একই adapter কাঠামোয়; webhook প্রতি ISP-র আলাদা, test payment দিয়ে যাচাই), Customer Portal/PWA, পূর্ণ Ticket/SLA, রিয়েলটাইম ড্যাশবোর্ড, outage ডিটেক্টর, BTRC/IP-log কমপ্লায়েন্স, রিপোর্ট/এক্সপোর্ট
+- [~] 7a: অনলাইন gateway (SSLCommerz ও bKash checkout+webhook হয়েছে; Nagad checkout, refund, settlement মিলানো বাকি) (সিদ্ধান্ত: প্রতি ISP নিজের merchant অ্যাকাউন্ট ও credential বসাবে, encrypted; সরাসরি ISP-র অ্যাকাউন্টে টাকা; SSLCommerz, bKash, Nagad একই adapter কাঠামোয়; webhook প্রতি ISP-র আলাদা, test payment দিয়ে যাচাই), Customer Portal/PWA, পূর্ণ Ticket/SLA, রিয়েলটাইম ড্যাশবোর্ড, outage ডিটেক্টর, BTRC/IP-log কমপ্লায়েন্স, রিপোর্ট/এক্সপোর্ট
 - [ ] 7b: Inventory, সরল Accounting/HR, OLT/ONU (SNMP), Network Diagram, Hotspot, multi-vendor NAS/RADIUS; parity ≥ ৯০%
 - [ ] 8: রেফারেল/loyalty, analytics, WhatsApp বট, auto service credit, webhook/Public API, white-label/custom domain, partner প্রোগ্রাম
 - [ ] 9: পেন-টেস্ট, লোড টেস্ট, ১২ মাস regression, failure drill, backup/restore ড্রিল, রানবুক, আইনি নীতি, SaaS প্রাইসিং, GA গেট

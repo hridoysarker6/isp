@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import StepUpCard from '@/components/StepUpCard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,9 +33,20 @@ const doClone = () => {
 };
 const setGrade = (permission: string, grade: string) =>
     router.put(route('admin.roles.permission', { role: props.role!.code }), { permission, grade }, { preserveScroll: true });
-const setLimit = (key: string, value: string) =>
-    router.put(route('admin.roles.limit', { role: props.role!.code }), { key, value: Number(value) }, { preserveScroll: true });
-const money = (key: string, v: number) => (key.endsWith('_minor') ? `৳${n(Math.trunc(v / 100))}` : n(v));
+const setLimit = (key: string, value: number) =>
+    router.put(route('admin.roles.limit', { role: props.role!.code }), { key, value }, { preserveScroll: true });
+const limitLabels: Record<string, string> = {
+    refund_minor: 'Refund without approval (taka)',
+    promise_days: 'Promise to pay without approval (days)',
+    discount_percent: 'Highest discount (%)',
+    backdate_days: 'Backdate a payment (days)',
+};
+// Money is stored in poisha and typed in whole taka.
+const shown = (key: string, v: number) => (key.endsWith('_minor') ? Math.trunc(v / 100) : v);
+const saveLimit = (key: string, typed: string) => {
+    const whole = Math.max(0, Math.trunc(Number(typed) || 0));
+    setLimit(key, key.endsWith('_minor') ? whole * 100 : whole);
+};
 </script>
 
 <template>
@@ -52,11 +64,12 @@ const money = (key: string, v: number) => (key.endsWith('_minor') ? `৳${n(Math
             </Card>
 
             <div v-if="role" class="space-y-6">
+                <StepUpCard />
                 <InputError :message="errors.user || errors.role" />
                 <Card>
                     <CardHeader><CardTitle class="text-base">{{ t(role.name) }}</CardTitle></CardHeader>
                     <CardContent class="space-y-3">
-                        <p v-if="role.is_system" class="text-sm text-muted-foreground">{{ t('System roles are fixed templates. Copy one to make your own and change its rights.') }}</p>
+                        <p v-if="role.is_system" class="text-sm text-muted-foreground">{{ t('The rights of a system role are fixed; only its limits can be changed. Copy one to make your own rights.') }}</p>
                         <form class="flex flex-wrap items-end gap-2" @submit.prevent="doClone">
                             <Input v-model="clone.code" class="w-40" placeholder="code (a-z, 0-9, _)" /><Input v-model="clone.name" class="w-56" :placeholder="t('Name')" />
                             <Button size="sm" variant="outline" :disabled="clone.processing">{{ t('Copy this role') }}</Button>
@@ -67,13 +80,12 @@ const money = (key: string, v: number) => (key.endsWith('_minor') ? `৳${n(Math
 
                 <Card v-if="role.limits.length">
                     <CardHeader><CardTitle class="text-base">{{ t('Limits') }}</CardTitle></CardHeader>
-                    <CardContent class="grid gap-2 md:grid-cols-2">
+                    <CardContent class="space-y-2">
                         <div v-for="l in role.limits" :key="l.key" class="flex items-center justify-between gap-2 text-sm">
-                            <span>{{ l.key }}</span>
-                            <span v-if="!editable" class="font-medium">{{ money(l.key, l.value) }}</span>
-                            <Input v-else class="h-8 w-32" :model-value="l.value" type="number" min="0" @change="setLimit(l.key, ($event.target as HTMLInputElement).value)" />
+                            <span>{{ t(limitLabels[l.key] ?? l.key) }}</span>
+                            <Input class="h-8 w-32" :model-value="shown(l.key, l.value)" type="number" min="0" step="1" @change="saveLimit(l.key, ($event.target as HTMLInputElement).value)" />
                         </div>
-                        <p v-if="editable" class="col-span-full text-xs text-muted-foreground">{{ t('Money limits are in poisha (100 = ৳1).') }}</p>
+                        <p class="text-xs text-muted-foreground">{{ t('Above the limit, the request goes to the Approvals page for someone with a higher limit.') }}</p>
                     </CardContent>
                 </Card>
 

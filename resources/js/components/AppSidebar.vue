@@ -4,12 +4,12 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGroup } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Activity, BarChart3, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
+import { Activity, BarChart3, ClipboardCheck, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 // Modules appear here as they are built; every item must point at a real page.
 const groups: NavGroup[] = [
-    { label: 'Overview', items: [{ title: 'Dashboard', href: '/dashboard', icon: LayoutGrid }] },
+    { label: 'Overview', items: [{ title: 'Dashboard', href: '/dashboard', icon: LayoutGrid }, { title: 'Approvals', href: '/admin/approvals', icon: ClipboardCheck }] },
     {
         label: 'Customers',
         items: [{ title: 'Customers', href: '/customers', icon: Contact, permission: 'customers.view' }],

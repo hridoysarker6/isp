@@ -198,6 +198,27 @@ final class PaymentService
         });
     }
 
+    /**
+     * Whether this refund could be made at all, whoever makes it. Used before a refund is sent for approval and again
+     * when it is carried out.
+     *
+     * @return array{0: stdClass, 1: stdClass} the payment and the money account
+     */
+    public function assertRefundable(int $paymentId, int $amountMinor, int $moneyAccountId): array
+    {
+        $db = DB::connection('tenant');
+        $p = $db->table('payments')->where('id', $paymentId)->first() ?? throw new PermissionException('Unknown payment.');
+        if ($p->status !== 'completed' || $amountMinor <= 0 || $amountMinor > (int) $p->amount_minor - (int) $p->refunded_minor) {
+            throw new PermissionException('A refund must be more than zero and no more than what was paid and not yet refunded.');
+        }
+        if ($amountMinor > $this->wallets->balance((int) $p->customer_id)) {
+            throw new PermissionException('Only wallet money can be refunded; the customer\'s wallet does not hold that much.');
+        }
+        $account = $db->table('money_accounts')->where('id', $moneyAccountId)->where('is_active', true)->first() ?? throw new PermissionException('Unknown money account.');
+
+        return [$p, $account];
+    }
+
     /** Hands wallet money back to the customer. Never more than they paid in, never more than the wallet holds. */
     public function refund(int $actorId, int $paymentId, int $amountMinor, string $reason, int $moneyAccountId): int
     {
@@ -207,13 +228,7 @@ final class PaymentService
             $db = DB::connection('tenant');
             $p = $db->table('payments')->where('id', $paymentId)->lockForUpdate()->first() ?? throw new PermissionException('Unknown payment.');
             $db->table('customers')->where('id', $p->customer_id)->lockForUpdate()->first();
-            if ($p->status !== 'completed' || $amountMinor <= 0 || $amountMinor > (int) $p->amount_minor - (int) $p->refunded_minor) {
-                throw new PermissionException('A refund must be more than zero and no more than what was paid and not yet refunded.');
-            }
-            if ($amountMinor > $this->wallets->balance((int) $p->customer_id)) {
-                throw new PermissionException('Only wallet money can be refunded; the customer\'s wallet does not hold that much.');
-            }
-            $account = $db->table('money_accounts')->where('id', $moneyAccountId)->where('is_active', true)->first() ?? throw new PermissionException('Unknown money account.');
+            [$p, $account] = $this->assertRefundable($paymentId, $amountMinor, $moneyAccountId);
             $refundId = (int) $db->table('refunds')->insertGetId(['payment_id' => $paymentId, 'customer_id' => $p->customer_id, 'amount_minor' => $amountMinor, 'money_account_id' => $moneyAccountId,
                 'reason' => mb_substr($reason, 0, 255), 'approved_by' => $actorId, 'created_at' => $this->clock->nowUtc()]);
             $jid = $this->ledger->post(new JournalData('refund', $this->clock->today(), "refund:{$refundId}", [

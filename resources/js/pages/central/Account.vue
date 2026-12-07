@@ -34,7 +34,7 @@ const savePassword = () => pw.put('/account/password', { preserveScroll: true, o
             <CardContent>
                 <form class="grid max-w-md gap-3" @submit.prevent="savePassword">
                     <div class="grid gap-1"><Label for="current">Current password</Label><Input id="current" v-model="pw.current_password" type="password" autocomplete="current-password" /><InputError :message="pw.errors.current_password" /></div>
-                    <div class="grid gap-1"><Label for="new">New password</Label><Input id="new" v-model="pw.password" type="password" autocomplete="new-password" /><InputError :message="pw.errors.password" /><p class="text-xs text-muted-foreground">At least 12 characters.</p></div>
+                    <div class="grid gap-1"><Label for="new">New password</Label><Input id="new" v-model="pw.password" type="password" autocomplete="new-password" /><InputError :message="pw.errors.password" /><p class="text-xs text-muted-foreground">At least 8 characters.</p></div>
                     <div class="grid gap-1"><Label for="confirm">Repeat the new password</Label><Input id="confirm" v-model="pw.password_confirmation" type="password" autocomplete="new-password" /></div>
                     <div class="flex items-center gap-3"><Button :disabled="pw.processing">Change password</Button><span v-if="pw.recentlySuccessful" class="text-sm text-green-600">Password changed.</span></div>
                 </form>

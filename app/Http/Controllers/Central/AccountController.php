@@ -40,7 +40,7 @@ class AccountController extends Controller
         $u = $this->me($request);
         $data = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'confirmed', Password::min(12)],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
         if (! Hash::check($data['current_password'], $u->password)) {
             $audit->record($u->id, 'platform.password_change', 'denied', meta: ['reason' => 'wrong_current'], ip: $request->ip());

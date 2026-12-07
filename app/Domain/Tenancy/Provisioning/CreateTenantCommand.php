@@ -8,6 +8,7 @@ use App\Domain\Tenancy\Applications\ApplicationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 /** For support and local work: makes an ISP without the registration form. Same registrar, same steps. */
 final class CreateTenantCommand extends Command
@@ -18,8 +19,8 @@ final class CreateTenantCommand extends Command
 
     public function handle(ApplicationService $applications, TenantRegistrar $registrar): int
     {
-        $password = (string) ($this->option('password') ?: $this->secret('Owner password (min 12 characters)'));
-        $v = Validator::make(['email' => $this->argument('email'), 'password' => $password], ['email' => ['required', 'email'], 'password' => ['required', 'min:12']]);
+        $password = (string) ($this->option('password') ?: $this->secret('Owner password (min 8 characters)'));
+        $v = Validator::make(['email' => $this->argument('email'), 'password' => $password], ['email' => ['required', 'email'], 'password' => ['required', Password::defaults()]]);
         if ($v->fails()) {
             $this->error(implode(' ', $v->errors()->all()));
 
