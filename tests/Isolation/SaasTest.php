@@ -66,6 +66,10 @@ it('blocks staff writes while read-only but keeps reading, login, step-up and mo
     $this->subs->evaluate($sub);
     expect($this->t->refresh()->status)->toBe('readonly');
 
+    // signing in still works, or the ISP could not even see its own data or pay
+    $this->post('http://saas-a.isp.test/login', ['email' => 'boss@saas-a.test', 'password' => 'correct-horse-battery'])
+        ->assertSessionHasNoErrors()->assertRedirect('http://saas-a.isp.test/dashboard');
+
     $as = fn () => $this->actingAs($this->owner)->withSession($this->session);
     $as()->get('http://saas-a.isp.test/admin/users')->assertOk();
 

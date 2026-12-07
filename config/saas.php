@@ -9,5 +9,5 @@ return [
 
     // In read-only mode these still work. Money entry and reactivation are never blocked (docs/09 §৩ rule 9):
     // modules name those routes "money.*" and "reactivation.*".
-    'readonly_allowed_routes' => ['login', 'logout', 'step-up', 'impersonation.*', 'password.update', 'money.*', 'reactivation.*'],
+    'readonly_allowed_routes' => ['language', 'login', 'login.store', 'logout', 'step-up', 'impersonation.*', 'password.update', 'money.*', 'reactivation.*'],
 ];

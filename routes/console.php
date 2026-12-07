@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Network\RouterTunnels;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 // The scheduler only fans work out per ISP; nothing here reads tenant data itself (docs/03).
@@ -29,3 +31,9 @@ Schedule::call(fn () => app(RouterTunnels::class)->markStale())->name('tunnels.s
 Schedule::command('saas:evaluate')->dailyAt('00:10');
 Schedule::command('saas:snapshot')->dailyAt('23:50');
 Schedule::command('tenant:backup')->dailyAt('01:30')->withoutOverlapping();
+
+Artisan::command('demo:seed {--fresh : rebuild the four demo ISPs}', function () {
+    $seeder = app(DemoSeeder::class)->setContainer(app())->setCommand($this);
+    $seeder->fresh = (bool) $this->option('fresh');
+    $seeder->__invoke();
+})->purpose('Demo data for a developer machine; every password becomes "password"');

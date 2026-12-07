@@ -4,7 +4,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGroup } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Activity, BarChart3, ClipboardCheck, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
+import { Activity, BarChart3, ClipboardCheck, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Globe, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 // Modules appear here as they are built; every item must point at a real page.
@@ -41,6 +41,7 @@ const groups: NavGroup[] = [
             { title: 'Staff', href: '/admin/users', icon: Users, permission: 'users.manage' },
             { title: 'Collectors', href: '/admin/collectors', icon: Wallet, permission: 'collectors.manage' },
             { title: 'Phones', href: '/admin/devices', icon: Smartphone, permission: 'devices.manage' },
+            { title: 'Website', href: '/admin/website', icon: Globe, permission: 'settings.ui_branding' },
             { title: 'Settings', href: '/admin/settings', icon: Settings, permission: 'settings.billing' },
             { title: 'Online payments', href: '/admin/gateways', icon: CreditCard, permission: 'gateways.configure' },
             { title: 'Targets & discounts', href: '/admin/targets', icon: Target, permission: 'discounts.apply' },

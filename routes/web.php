@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SmsController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\WebsiteController;
 use App\Http\Controllers\Auth\StepUpController;
 use App\Http\Controllers\Central\AccountController;
 use App\Http\Controllers\Central\ApplicationController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PayPageController;
 use App\Http\Controllers\Reseller\PortalController as ResellerPortalController;
+use App\Http\Controllers\SiteController;
 use App\Http\Middleware\EnsurePlatformUserActive;
 use Illuminate\Support\Facades\Route;
 
@@ -103,7 +105,9 @@ Route::domain((string) config('tenancy.base_domain'))->group(function () {
 
 // Every other page belongs to one ISP: the tenant comes from the host (docs/14 §1).
 Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.guard'])->group(function () {
-    Route::get('/', fn () => redirect()->route('dashboard'))->name('home');
+    // The ISP's public page: packages, services, contacts. Staff sign in from there (or go to /dashboard).
+    Route::get('/', [SiteController::class, 'show'])->name('home');
+    Route::get('site/logo', [SiteController::class, 'logo'])->name('site.logo');
     Route::post('language', LanguageController::class)->middleware('throttle:30,1')->name('language');
 
     // Support staff arrive here with a one-time link made on the central host.
@@ -161,6 +165,10 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::post('imports/{batch}/commit', [ImportController::class, 'commit'])->name('admin.imports.commit');
             Route::post('imports/{batch}/undo', [ImportController::class, 'undo'])->name('admin.imports.undo');
             Route::get('imports/{batch}/errors', [ImportController::class, 'errors'])->name('admin.imports.errors');
+            Route::get('website', [WebsiteController::class, 'index'])->name('admin.website');
+            Route::put('website', [WebsiteController::class, 'update'])->name('admin.website.update');
+            Route::post('website/logo', [WebsiteController::class, 'logo'])->middleware('throttle:20,1')->name('admin.website.logo');
+            Route::delete('website/logo', [WebsiteController::class, 'removeLogo'])->name('admin.website.logo.remove');
             Route::get('org', [OrgController::class, 'index'])->name('admin.org');
             Route::post('org/branches', [OrgController::class, 'branch'])->name('admin.org.branch');
             Route::post('org/zones', [OrgController::class, 'zone'])->name('admin.org.zone');
