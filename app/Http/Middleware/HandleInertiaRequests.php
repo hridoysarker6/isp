@@ -8,6 +8,8 @@ use App\Domain\Auth\TenantUser;
 use App\Domain\Permissions\PermissionMatrix;
 use App\Domain\Permissions\PermissionResolver;
 use App\Domain\Platform\Http\ImpersonationGuard;
+use App\Domain\Platform\PlatformGate;
+use App\Domain\Platform\PlatformUser;
 use App\Domain\Settings\SettingsResolver;
 use App\Domain\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -52,6 +54,11 @@ class HandleInertiaRequests extends Middleware
             ],
             // What this person may do at all; the menu hides the rest (the server still enforces every action).
             'permissions' => function () use ($request, $context): array {
+                if ($request->routeIs('central.*')) {
+                    $staff = Auth::guard('platform')->user();
+
+                    return $staff instanceof PlatformUser ? PlatformGate::permissionsFor($staff->role) : [];
+                }
                 $u = $request->user();
                 if (! $u instanceof TenantUser || ! $context->has()) {
                     return [];

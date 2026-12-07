@@ -17,12 +17,15 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class TenantController extends Controller
 {
+    private const METHODS = ['cash', 'bank', 'bkash', 'nagad', 'other'];
+
     public function index(Request $request): Response
     {
         $this->allow($request, 'tenants.view');
@@ -46,7 +49,10 @@ class TenantController extends Controller
         return Inertia::render('central/TenantShow', [
             'tenant' => ['id' => $t->id, 'name' => $t->name, 'slug' => $t->slug, 'status' => $t->status, 'mode' => $t->operating_mode],
             'subscription' => $db->table('saas_subscriptions')->join('saas_plans', 'saas_plans.id', '=', 'saas_subscriptions.plan_id')
-                ->where('tenant_id', $t->id)->first(['saas_plans.name as plan', 'saas_subscriptions.status', 'saas_subscriptions.current_period_end as period_end', 'saas_subscriptions.grace_until']),
+                ->where('tenant_id', $t->id)->first(['saas_plans.name as plan', 'saas_plans.price_minor', 'saas_plans.billing_period', 'saas_subscriptions.status', 'saas_subscriptions.current_period_end as period_end', 'saas_subscriptions.grace_until']),
+            'payments' => $db->table('saas_payments')->leftJoin('platform_users', 'platform_users.id', '=', 'saas_payments.recorded_by')->leftJoin('saas_plans', 'saas_plans.id', '=', 'saas_payments.plan_id')
+                ->where('saas_payments.tenant_id', $t->id)->orderByDesc('saas_payments.id')->limit(24)
+                ->get(['saas_payments.id', 'saas_payments.amount_minor', 'saas_payments.method', 'saas_payments.reference', 'saas_payments.period_start', 'saas_payments.period_end', 'saas_payments.note', 'saas_payments.created_at', 'saas_plans.name as plan', 'platform_users.name as who'])->all(),
             'usage' => $db->table('saas_usage_snapshots')->where('tenant_id', $t->id)->orderByDesc('snap_date')->limit(7)->get(['snap_date', 'staff_users', 'active_customers', 'sms_sent', 'routers'])->all(),
             'audit' => $db->table('platform_audit_logs')->leftJoin('platform_users', 'platform_users.id', '=', 'platform_audit_logs.platform_user_id')
                 ->where('tenant_id', $t->id)->orderByDesc('platform_audit_logs.id')->limit(20)->get(['platform_audit_logs.action', 'platform_audit_logs.result', 'platform_audit_logs.created_at', 'platform_users.name as who'])->all(),
@@ -55,13 +61,35 @@ class TenantController extends Controller
         ]);
     }
 
+    /** Writes down a payment from the ISP and moves the paid-until date. Leave the date out and it adds whole billing periods. */
     public function markPaid(Request $request, SubscriptionService $subs, PlatformAudit $audit, int $tenant): RedirectResponse
     {
         $this->allow($request, 'saas.manage');
-        $data = $request->validate(['until' => ['required', 'date', 'after:today']]);
+        $data = $request->validate([
+            'until' => ['nullable', 'date', 'after:today'],
+            'periods' => ['nullable', 'integer', 'min:1', 'max:24'],
+            'amount_minor' => ['nullable', 'integer', 'min:0'],
+            'method' => ['nullable', Rule::in(self::METHODS)],
+            'reference' => ['nullable', 'string', 'max:80'],
+            'note' => ['nullable', 'string', 'max:160'],
+        ]);
         $sub = SaasSubscription::query()->where('tenant_id', $tenant)->firstOrFail();
-        $subs->markPaid($sub, CarbonImmutable::parse($data['until']));
-        $audit->record((int) $request->user('platform')?->getAuthIdentifier(), 'saas.mark_paid', 'allowed', $tenant, ['until' => $data['until']], $request->ip());
+        $periods = (int) ($data['periods'] ?? 1);
+        $amount = isset($data['amount_minor']) ? (int) $data['amount_minor'] : (int) SaasPlan::query()->whereKey($sub->plan_id)->value('price_minor') * $periods;
+        $by = (int) $request->user('platform')?->getAuthIdentifier();
+        $done = $subs->recordPayment($sub, $amount, (string) ($data['method'] ?? 'cash'), $data['reference'] ?? null, $periods, $by, $data['note'] ?? null, isset($data['until']) ? CarbonImmutable::parse($data['until']) : null);
+        $audit->record($by, 'saas.payment', 'allowed', $tenant, ['amount_minor' => $amount, 'until' => $done['period_end']], $request->ip());
+
+        return back();
+    }
+
+    /** More days without a payment: a longer trial, or a courtesy while a transfer clears. */
+    public function extend(Request $request, SubscriptionService $subs, PlatformAudit $audit, int $tenant): RedirectResponse
+    {
+        $this->allow($request, 'saas.manage');
+        $data = $request->validate(['days' => ['required', 'integer', 'min:1', 'max:90'], 'note' => ['nullable', 'string', 'max:160']]);
+        $until = $subs->grantDays(SaasSubscription::query()->where('tenant_id', $tenant)->firstOrFail(), (int) $data['days']);
+        $audit->record((int) $request->user('platform')?->getAuthIdentifier(), 'saas.extend', 'allowed', $tenant, ['days' => (int) $data['days'], 'until' => $until, 'note' => $data['note'] ?? null], $request->ip());
 
         return back();
     }

@@ -1238,5 +1238,6 @@
     "Payment received. Thank you. Your line switches on within a minute or two.": "পেমেন্ট পেয়েছি, ধন্যবাদ। এক-দুই মিনিটের মধ্যে আপনার লাইন চালু হয়ে যাবে।",
     "The test payment worked. Nothing was recorded as money received.": "পরীক্ষামূলক পেমেন্ট ঠিকমতো হয়েছে। এটা টাকা পাওয়া হিসেবে ধরা হয়নি।",
     "The payment was not completed. Nothing was taken, or it will be returned by the provider.": "পেমেন্টটা সম্পন্ন হয়নি। টাকা কাটা হয়নি, কাটা হয়ে থাকলে প্রোভাইডার ফেরত দেবে।",
-    "We are checking your payment. This can take a few minutes.": "আপনার পেমেন্ট যাচাই করা হচ্ছে। কয়েক মিনিট লাগতে পারে।"
+    "We are checking your payment. This can take a few minutes.": "আপনার পেমেন্ট যাচাই করা হচ্ছে। কয়েক মিনিট লাগতে পারে।",
+    "Download sample file": "নমুনা ফাইল ডাউনলোড করুন"
 }

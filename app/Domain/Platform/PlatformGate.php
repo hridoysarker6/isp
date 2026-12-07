@@ -10,7 +10,7 @@ final class PlatformGate
     public const ROLES = ['owner', 'support', 'billing', 'devops'];
 
     private const MAP = [
-        'owner' => ['tenants.view', 'tenants.manage', 'saas.manage', 'impersonate', 'platform.audit'],
+        'owner' => ['tenants.view', 'tenants.manage', 'saas.manage', 'impersonate', 'platform.audit', 'staff.manage'],
         'support' => ['tenants.view', 'impersonate'],
         'billing' => ['tenants.view', 'saas.manage'],
         'devops' => ['tenants.view'],
@@ -19,5 +19,11 @@ final class PlatformGate
     public static function allows(string $role, string $permission): bool
     {
         return in_array($permission, self::MAP[$role] ?? [], true);
+    }
+
+    /** @return list<string> everything this role may do; the menu shows only these */
+    public static function permissionsFor(string $role): array
+    {
+        return self::MAP[$role] ?? [];
     }
 }

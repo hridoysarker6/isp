@@ -12,6 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -22,6 +24,26 @@ class ImportController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('admin/Imports', ['batches' => $this->imports->batches($this->actor($request))]);
+    }
+
+    /** A small example file, with the headings the importer understands, so a customer list can be prepared in the same shape. */
+    public function sample(): StreamedResponse
+    {
+        $rows = [
+            ['Customer ID', 'Name', 'Mobile', 'Alt phone', 'Address', 'Area', 'Username', 'Password', 'Package', 'Status', 'Join date', 'Due'],
+            ['1001', 'Rahim Uddin', '01711000001', '01811000001', 'House 12, Road 3, Mirpur', 'Mirpur', 'rahim1001', 'Ab12cd34', 'Home 10 Mbps', 'Active', '2025-01-15', '0'],
+            ['1002', 'Karim Hossain', '01911000002', '', 'Flat 4B, Uttara Sector 7', 'Uttara', 'karim1002', 'Xy98zw76', 'Home 20 Mbps', 'Active', '2025-03-02', '500'],
+            ['1003', 'Salma Begum', '01611000003', '', 'Village Rampur, Savar', 'Savar', 'salma1003', 'Qw45er67', 'Home 10 Mbps', 'Inactive', '2024-11-20', '1200'],
+        ];
+
+        return response()->streamDownload(function () use ($rows): void {
+            $writer = new Writer;
+            $writer->openToFile('php://output');
+            foreach ($rows as $r) {
+                $writer->addRow(Row::fromValues($r));
+            }
+            $writer->close();
+        }, 'customer-import-sample.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     public function upload(Request $request): RedirectResponse

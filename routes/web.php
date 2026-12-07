@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\SmsController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\StepUpController;
+use App\Http\Controllers\Central\AccountController;
 use App\Http\Controllers\Central\ApplicationController;
 use App\Http\Controllers\Central\DashboardController as CentralDashboardController;
 use App\Http\Controllers\Central\GatewayWebhookController;
@@ -28,6 +29,8 @@ use App\Http\Controllers\Central\LoginController as CentralLoginController;
 use App\Http\Controllers\Central\PlanController as CentralPlanController;
 use App\Http\Controllers\Central\PlatformAuditController as CentralAuditController;
 use App\Http\Controllers\Central\RegisterController;
+use App\Http\Controllers\Central\StaffController;
+use App\Http\Controllers\Central\SubscriptionController;
 use App\Http\Controllers\Central\TenantController as CentralTenantController;
 use App\Http\Controllers\Collector\DeviceController as CollectorDeviceController;
 use App\Http\Controllers\Collector\HomeController as CollectorHomeController;
@@ -42,6 +45,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PayPageController;
 use App\Http\Controllers\Reseller\PortalController as ResellerPortalController;
+use App\Http\Middleware\EnsurePlatformUserActive;
 use Illuminate\Support\Facades\Route;
 
 // Uptime probe for any host; touches only shared parts.
@@ -54,7 +58,7 @@ Route::domain((string) config('tenancy.central_host'))->name('central.')->group(
     Route::get('login', [CentralLoginController::class, 'create'])->name('login');
     Route::post('login', [CentralLoginController::class, 'store'])->name('login.store');
 
-    Route::middleware('auth:platform')->group(function () {
+    Route::middleware(['auth:platform', EnsurePlatformUserActive::class])->group(function () {
         Route::get('/', fn () => redirect('/dashboard'))->name('home');
         Route::get('dashboard', [CentralDashboardController::class, 'index'])->name('dashboard');
         Route::get('plans', [CentralPlanController::class, 'index'])->name('plans');
@@ -63,6 +67,15 @@ Route::domain((string) config('tenancy.central_host'))->name('central.')->group(
         Route::get('audit', [CentralAuditController::class, 'index'])->name('audit');
         Route::post('tenants/{tenant}/plan', [CentralTenantController::class, 'changePlan'])->name('tenants.plan');
         Route::post('tenants/{tenant}/cancel', [CentralTenantController::class, 'cancel'])->name('tenants.cancel');
+        Route::post('tenants/{tenant}/extend', [CentralTenantController::class, 'extend'])->name('tenants.extend');
+        Route::get('subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions');
+        Route::get('staff', [StaffController::class, 'index'])->name('staff');
+        Route::post('staff', [StaffController::class, 'store'])->middleware('throttle:20,1')->name('staff.store');
+        Route::put('staff/{user}', [StaffController::class, 'update'])->whereNumber('user')->name('staff.update');
+        Route::put('staff/{user}/password', [StaffController::class, 'password'])->whereNumber('user')->middleware('throttle:10,1')->name('staff.password');
+        Route::get('account', [AccountController::class, 'show'])->name('account');
+        Route::put('account', [AccountController::class, 'profile'])->name('account.profile');
+        Route::put('account/password', [AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
         Route::post('logout', [CentralLoginController::class, 'destroy'])->name('logout');
         Route::get('tenants', [CentralTenantController::class, 'index'])->name('tenants');
         Route::get('tenants/{tenant}', [CentralTenantController::class, 'show'])->name('tenants.show');
@@ -139,6 +152,7 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
 
         Route::prefix('admin')->group(function () {
             Route::get('imports', [ImportController::class, 'index'])->name('admin.imports');
+            Route::get('imports/sample', [ImportController::class, 'sample'])->name('admin.imports.sample');
             Route::post('imports', [ImportController::class, 'upload'])->name('admin.imports.upload');
             Route::get('imports/{batch}', [ImportController::class, 'show'])->name('admin.imports.show');
             Route::put('imports/{batch}/mapping', [ImportController::class, 'mapping'])->name('admin.imports.mapping');

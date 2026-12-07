@@ -29,6 +29,7 @@ const upload = () => form.post(route('admin.imports.upload'), { forceFormData: t
                     <form class="flex flex-wrap items-center gap-2" @submit.prevent="upload">
                         <input type="file" accept=".csv,.xlsx" class="text-sm" @change="form.file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
                         <Button :disabled="!form.file || form.processing">{{ t('Upload') }}</Button>
+                        <Button as="a" :href="route('admin.imports.sample')" variant="outline" type="button">{{ t('Download sample file') }}</Button>
                     </form>
                     <InputError :message="errors.migration || form.errors.file" />
                     <p class="text-xs text-muted-foreground">{{ t('Excel (.xlsx) or CSV in UTF-8. The first row must be the column headings. Nothing is created until you confirm.') }}</p>

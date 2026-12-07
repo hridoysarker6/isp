@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Platform;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -12,6 +13,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property string $email
  * @property string $role
  * @property string $status
+ * @property string $password
+ * @property ?Carbon $last_login_at
  */
 final class PlatformUser extends Authenticatable
 {

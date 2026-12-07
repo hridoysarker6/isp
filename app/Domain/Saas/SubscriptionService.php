@@ -46,6 +46,52 @@ final class SubscriptionService
         });
     }
 
+    /**
+     * An ISP paid us. The new period starts where the paid time ends (or today, if it already ran out), so paying
+     * early never loses days and paying late never gives free ones. Writes the payment down and moves the date.
+     *
+     * @return array{period_start: string, period_end: string}
+     */
+    public function recordPayment(SaasSubscription $sub, int $amountMinor, string $method, ?string $reference, int $periods, ?int $byUserId, ?string $note = null, ?CarbonImmutable $until = null): array
+    {
+        $plan = SaasPlan::query()->findOrFail($sub->plan_id);
+        $today = $this->today();
+        $current = CarbonImmutable::instance($sub->current_period_end)->startOfDay();
+        $start = in_array($sub->status, ['trialing', 'active'], true) && $current->gte($today) ? $current : $today;
+        $end = $until ?? ($plan->billing_period === 'yearly' ? $start->addYears($periods) : $start->addMonthsNoOverflow($periods));
+
+        DB::connection('central')->transaction(function () use ($sub, $plan, $amountMinor, $method, $reference, $byUserId, $note, $start, $end): void {
+            $this->markPaid($sub, $end);
+            DB::connection('central')->table('saas_payments')->insert([
+                'tenant_id' => $sub->tenant_id, 'plan_id' => $plan->id, 'amount_minor' => $amountMinor, 'method' => $method, 'reference' => $reference,
+                'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(), 'note' => $note, 'recorded_by' => $byUserId,
+                'created_at' => $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+            ]);
+        });
+
+        return ['period_start' => $start->toDateString(), 'period_end' => $end->toDateString()];
+    }
+
+    /**
+     * Gives an ISP more days without a payment (a longer trial, a courtesy while a transfer clears). An ISP that has
+     * never paid stays on trial; one that has paid stays active. Works on a lapsed or cancelled one too.
+     */
+    public function grantDays(SaasSubscription $sub, int $days): string
+    {
+        $today = $this->today();
+        $current = CarbonImmutable::instance($sub->current_period_end)->startOfDay();
+        $end = ($current->gte($today) && in_array($sub->status, ['trialing', 'active'], true) ? $current : $today)->addDays($days);
+        $paidBefore = DB::connection('central')->table('saas_payments')->where('tenant_id', $sub->tenant_id)->exists();
+        $status = $paidBefore ? 'active' : 'trialing';
+
+        DB::connection('central')->transaction(function () use ($sub, $end, $status): void {
+            $sub->forceFill(['status' => $status, 'current_period_end' => $end->toDateString(), 'grace_until' => null, 'readonly_since' => null, 'canceled_at' => null])->save();
+            Tenant::query()->whereKey($sub->tenant_id)->update(['status' => $status === 'active' ? 'active' : 'trial']);
+        });
+
+        return $end->toDateString();
+    }
+
     public function changePlan(SaasSubscription $sub, SaasPlan $plan): void
     {
         $sub->forceFill(['plan_id' => $plan->id])->save();

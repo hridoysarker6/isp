@@ -41,6 +41,7 @@ afterEach(function () {
     DB::connection('central')->table('impersonation_logs')->delete();
     DB::connection('central')->table('platform_audit_logs')->delete();
     SaasSubscription::query()->where('tenant_id', $this->t->id)->delete();
+    DB::connection('central')->table('saas_payments')->where('tenant_id', $this->t->id)->delete();
     if (isset($this->plan)) {
         $this->plan->delete();
     }
