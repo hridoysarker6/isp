@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import StepUpCard from '@/components/StepUpCard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,6 +55,7 @@ const cmdTone = (s: string) => (s === 'succeeded' ? 'default' : s === 'dead' || 
         <Head :title="t('Routers')" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
+            <StepUpCard />
             <InputError :message="errors.user || errors.permission" />
             <div class="flex justify-end"><Button @click="open = !open">{{ t('Add router') }}</Button></div>
 

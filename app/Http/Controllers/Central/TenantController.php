@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Central;
 
 use App\Domain\Platform\ImpersonationService;
+use App\Domain\Platform\LifecycleException;
 use App\Domain\Platform\PlatformAudit;
 use App\Domain\Platform\PlatformUser;
+use App\Domain\Platform\TenantLifecycle;
+use App\Domain\Platform\TenantPurge;
 use App\Domain\Saas\SaasPlan;
 use App\Domain\Saas\SaasSubscription;
 use App\Domain\Saas\SubscriptionService;
+use App\Domain\Saas\UsageAlerts;
 use App\Domain\Tenancy\Models\Tenant;
 use App\Domain\Tenancy\Models\TenantDomain;
 use App\Http\Controllers\Controller;
@@ -47,17 +51,20 @@ class TenantController extends Controller
         $db = DB::connection('central');
 
         return Inertia::render('central/TenantShow', [
-            'tenant' => ['id' => $t->id, 'name' => $t->name, 'slug' => $t->slug, 'status' => $t->status, 'mode' => $t->operating_mode],
+            'tenant' => ['id' => $t->id, 'name' => $t->name, 'slug' => $t->slug, 'status' => $t->status, 'mode' => $t->operating_mode,
+                'suspended_at' => $t->suspended_at, 'suspended_reason' => $t->suspended_reason, 'terminated_reason' => $t->terminated_reason],
             'subscription' => $db->table('saas_subscriptions')->join('saas_plans', 'saas_plans.id', '=', 'saas_subscriptions.plan_id')
                 ->where('tenant_id', $t->id)->first(['saas_plans.name as plan', 'saas_plans.price_minor', 'saas_plans.billing_period', 'saas_subscriptions.status', 'saas_subscriptions.current_period_end as period_end', 'saas_subscriptions.grace_until']),
             'payments' => $db->table('saas_payments')->leftJoin('platform_users', 'platform_users.id', '=', 'saas_payments.recorded_by')->leftJoin('saas_plans', 'saas_plans.id', '=', 'saas_payments.plan_id')
                 ->where('saas_payments.tenant_id', $t->id)->orderByDesc('saas_payments.id')->limit(24)
                 ->get(['saas_payments.id', 'saas_payments.amount_minor', 'saas_payments.method', 'saas_payments.reference', 'saas_payments.period_start', 'saas_payments.period_end', 'saas_payments.note', 'saas_payments.created_at', 'saas_plans.name as plan', 'platform_users.name as who'])->all(),
             'usage' => $db->table('saas_usage_snapshots')->where('tenant_id', $t->id)->orderByDesc('snap_date')->limit(7)->get(['snap_date', 'staff_users', 'active_customers', 'sms_sent', 'routers'])->all(),
+            'meters' => app(UsageAlerts::class)->forTenant($t->id),
+            'retention' => $this->retention($t),
             'audit' => $db->table('platform_audit_logs')->leftJoin('platform_users', 'platform_users.id', '=', 'platform_audit_logs.platform_user_id')
                 ->where('tenant_id', $t->id)->orderByDesc('platform_audit_logs.id')->limit(20)->get(['platform_audit_logs.action', 'platform_audit_logs.result', 'platform_audit_logs.created_at', 'platform_users.name as who'])->all(),
             'plans' => SaasPlan::query()->where('is_active', true)->orderBy('price_minor')->get(['id', 'name'])->all(),
-            'can' => ['impersonate' => $request->user('platform')?->can('impersonate') ?? false, 'billing' => $request->user('platform')?->can('saas.manage') ?? false],
+            'can' => ['impersonate' => $request->user('platform')?->can('impersonate') ?? false, 'billing' => $request->user('platform')?->can('saas.manage') ?? false, 'manage' => $request->user('platform')?->can('tenants.manage') ?? false],
         ]);
     }
 
@@ -131,6 +138,58 @@ class TenantController extends Controller
         $port = in_array($request->getPort(), [80, 443], true) ? '' : ':'.$request->getPort();
 
         return Inertia::location($request->getScheme().'://'.$domain.$port.'/impersonate/'.$token);
+    }
+
+    public function suspend(Request $request, TenantLifecycle $life, int $tenant): RedirectResponse
+    {
+        $this->allow($request, 'tenants.manage');
+        $d = $request->validate(['reason' => ['required', 'string', 'max:255']]);
+
+        return $this->lifecycle(fn () => $life->suspend((int) $request->user('platform')?->getAuthIdentifier(), $tenant, $d['reason'], $request->ip()), 'The ISP is suspended. Its staff and customers\' pages are closed; the data is kept.');
+    }
+
+    public function resume(Request $request, TenantLifecycle $life, int $tenant): RedirectResponse
+    {
+        $this->allow($request, 'tenants.manage');
+
+        return $this->lifecycle(fn () => $life->resume((int) $request->user('platform')?->getAuthIdentifier(), $tenant, $request->ip()), 'The ISP is open again.');
+    }
+
+    public function terminate(Request $request, TenantLifecycle $life, int $tenant): RedirectResponse
+    {
+        $this->allow($request, 'tenants.manage');
+        $d = $request->validate(['reason' => ['required', 'string', 'max:255'], 'confirm_slug' => ['required', 'string', 'max:80']]);
+
+        return $this->lifecycle(fn () => $life->terminate((int) $request->user('platform')?->getAuthIdentifier(), $tenant, $d['reason'], $d['confirm_slug'], $request->ip()), 'The account is closed. The data is kept for the retention period.');
+    }
+
+    /** Irreversible: deletes a closed ISP's database, files and keys once its retention period is over. */
+    public function purge(Request $request, TenantPurge $purge, int $tenant): RedirectResponse
+    {
+        $this->allow($request, 'tenants.manage');
+        $d = $request->validate(['confirm_slug' => ['required', 'string', 'max:80']]);
+
+        return $this->lifecycle(fn () => $purge->purge((int) $request->user('platform')?->getAuthIdentifier(), $tenant, $d['confirm_slug'], $request->ip()), 'The ISP\'s data is deleted for good.');
+    }
+
+    private function lifecycle(\Closure $do, string $ok): RedirectResponse
+    {
+        try {
+            $do();
+        } catch (LifecycleException $e) {
+            return back()->withErrors(['lifecycle' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $ok);
+    }
+
+    /** @return array{eligible_on: string, due: bool, purged_at: string|null}|null  only for a closed account */
+    private function retention(Tenant $t): ?array
+    {
+        $purge = app(TenantPurge::class);
+        $on = $purge->eligibleOn($t);
+
+        return $on === null ? null : ['eligible_on' => $on->toDateString(), 'due' => $purge->isDue($t), 'purged_at' => $t->getAttribute('purged_at') === null ? null : (string) $t->getAttribute('purged_at')];
     }
 
     private function allow(Request $request, string $permission): void

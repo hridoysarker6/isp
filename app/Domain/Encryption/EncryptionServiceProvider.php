@@ -44,6 +44,16 @@ final class EncryptionServiceProvider extends ServiceProvider
         $this->commands([RotateKeyCommand::class]);
 
         $this->app->afterResolving(EncryptedColumns::class, function (EncryptedColumns $columns): void {
+            foreach ([
+                'customers' => ['nid_no_encrypted'], 'connections' => ['pppoe_password_encrypted'],
+                'routers' => ['api_user_encrypted', 'api_password_encrypted'], 'router_snapshots' => ['content'],
+                'gateway_accounts' => ['credentials_encrypted', 'webhook_token_encrypted'], 'money_accounts' => ['identifier_encrypted'],
+                'sms_gateway' => ['config_encrypted'],
+            ] as $table => $encrypted) {
+                foreach ($encrypted as $column) {
+                    $columns->register($table, ['id'], $column);
+                }
+            }
             $columns->register('setting_values', ['key', 'scope_type', 'scope_id', 'effective_from'], 'value', function (): void {
                 $resolver = $this->app->make(SettingsResolver::class);
                 foreach (array_keys($this->app->make(SettingsCatalog::class)->all()) as $key) {

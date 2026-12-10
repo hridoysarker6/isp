@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import StepUpCard from '@/components/StepUpCard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +12,8 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, reactive } from 'vue';
 
 interface Msg { id: number; to_msisdn: string; template_code: string | null; body: string; segments: number; status: string; last_error: string | null; created_at: string }
-const props = defineProps<{ templates: Record<string, string>; messages: Msg[]; credit: number }>();
+interface Gateway { url: string; method: string; format: string; number_format: string; success_text: string; param_names: string[]; last_test_at: string | null; last_test_ok: boolean | null; last_test_message: string | null }
+const props = defineProps<{ templates: Record<string, string>; messages: Msg[]; credit: number; gateway: Gateway | null }>();
 
 const { t, n } = useI18n();
 const page = usePage();
@@ -22,6 +24,18 @@ const edits = reactive<Record<string, string>>({ ...props.templates });
 const save = (code: string) => router.put(route('admin.sms.template', { code }), { body: edits[code] }, { preserveScroll: true });
 const top = useForm({ segments: 100 });
 const topUp = () => top.post(route('admin.sms.credit'), { preserveScroll: true });
+const provider = useForm({
+    url: props.gateway?.url ?? '',
+    method: props.gateway?.method ?? 'post',
+    format: props.gateway?.format ?? 'form',
+    number_format: props.gateway?.number_format ?? 'international',
+    success_text: props.gateway?.success_text ?? '',
+    params: '',
+});
+const saveProvider = () => provider.put(route('admin.sms.gateway'), { preserveScroll: true, onSuccess: () => provider.reset('params') });
+const trial = useForm({ phone: '' });
+const sendTest = () => trial.post(route('admin.sms.gateway.test'), { preserveScroll: true });
+const example = 'api_key=YOUR-KEY\nsenderid=YOUR-SENDER\nnumber={to}\nmessage={message}';
 const tone = (s: string) => (s === 'sent' ? 'default' : s === 'failed' ? 'destructive' : 'secondary');
 </script>
 
@@ -30,7 +44,38 @@ const tone = (s: string) => (s === 'sent' ? 'default' : s === 'failed' ? 'destru
         <Head :title="t('SMS')" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
+            <StepUpCard />
             <InputError :message="errors.user" />
+            <Card v-if="gateway">
+                <CardHeader>
+                    <CardTitle class="flex items-center gap-2 text-base">
+                        {{ t('SMS provider') }}
+                        <Badge :variant="gateway.last_test_ok ? 'default' : 'secondary'">{{ gateway.last_test_ok ? t('Ready') : t('Not sending yet') }}</Badge>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent class="space-y-4 text-sm">
+                    <p class="text-muted-foreground">{{ t('Take the address and parameter names from your SMS provider\'s API page. Messages go out only after a test SMS succeeds.') }}</p>
+                    <form class="grid gap-3 md:grid-cols-3" @submit.prevent="saveProvider">
+                        <label class="space-y-1 md:col-span-3"><span>{{ t('API address') }}</span><Input v-model="provider.url" placeholder="https://provider.example/api/send" /><InputError :message="provider.errors.url" /></label>
+                        <label class="space-y-1"><span>{{ t('Request method') }}</span><select v-model="provider.method" class="h-9 w-full rounded-md border bg-background px-2"><option value="post">POST</option><option value="get">GET</option></select></label>
+                        <label class="space-y-1"><span>{{ t('POST body') }}</span><select v-model="provider.format" class="h-9 w-full rounded-md border bg-background px-2" :disabled="provider.method === 'get'"><option value="form">Form</option><option value="json">JSON</option></select></label>
+                        <label class="space-y-1"><span>{{ t('Number format') }}</span><select v-model="provider.number_format" class="h-9 w-full rounded-md border bg-background px-2"><option value="international">8801XXXXXXXXX</option><option value="local">01XXXXXXXXX</option></select></label>
+                        <label class="space-y-1 md:col-span-3">
+                            <span>{{ t('Parameters, one per line') }}</span>
+                            <textarea v-model="provider.params" rows="5" class="w-full rounded-md border bg-background p-2 font-mono text-xs" :placeholder="example" autocomplete="off" />
+                            <span v-if="gateway.param_names.length" class="block text-xs text-muted-foreground">{{ t('Saved') }}: {{ gateway.param_names.join(', ') }}. {{ t('Leave empty to keep them.') }}</span>
+                        </label>
+                        <label class="space-y-1 md:col-span-3"><span>{{ t('Text in the reply that means success (optional)') }}</span><Input v-model="provider.success_text" /></label>
+                        <div><Button size="sm" :disabled="provider.processing">{{ t('Save') }}</Button></div>
+                    </form>
+                    <form class="flex flex-wrap items-end gap-2 border-t pt-4" @submit.prevent="sendTest">
+                        <label class="space-y-1"><span>{{ t('Your mobile number') }}</span><Input v-model="trial.phone" class="w-48" placeholder="01XXXXXXXXX" /></label>
+                        <Button size="sm" variant="outline" :disabled="trial.processing">{{ t('Send test SMS') }}</Button>
+                        <InputError :message="trial.errors.phone" />
+                    </form>
+                    <p v-if="gateway.last_test_message" :class="gateway.last_test_ok ? 'text-muted-foreground' : 'text-destructive'">{{ t(gateway.last_test_message) }}</p>
+                </CardContent>
+            </Card>
             <Card>
                 <CardHeader><CardTitle class="text-base">{{ t('SMS credit') }}: {{ n(credit) }}</CardTitle></CardHeader>
                 <CardContent>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import StepUpCard from '@/components/StepUpCard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,7 +13,7 @@ import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 interface Item { key: string; type: string; options: string[]; min: number | null; max: number | null; sensitive: boolean; value: unknown; default: unknown }
-defineProps<{ groups: { group: string; editable: boolean; items: Item[] }[]; presets: string[] }>();
+const props = defineProps<{ groups: { group: string; editable: boolean; items: Item[] }[]; presets: string[]; mode: string; canChangeMode: boolean }>();
 
 const { t } = useI18n();
 const option = (o: string) => t(OPTION_LABELS[o] ?? o);
@@ -25,6 +26,11 @@ const save = (key: string, value: string | number | boolean) => router.put(route
 const preset = (name: string) => {
     if (confirm(t('Apply this preset? It changes several billing settings from today.'))) router.post(route('admin.settings.preset'), { preset: name }, { preserveScroll: true });
 };
+const switchMode = () => {
+    const live = props.mode !== 'live';
+    const question = live ? t('Go live? SMS will really be sent and routers will really be changed.') : t('Go back to shadow mode? No SMS will be sent and no router will be changed.');
+    if (confirm(question)) router.put(route('admin.operating-mode'), { mode: live ? 'live' : 'shadow' }, { preserveScroll: true });
+};
 const text = (e: Event) => (e.target as HTMLInputElement).value;
 </script>
 
@@ -32,7 +38,18 @@ const text = (e: Event) => (e.target as HTMLInputElement).value;
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head :title="t('Settings')" />
         <div class="space-y-6 p-4">
+            <StepUpCard />
             <InputError :message="errors.user" />
+            <Card>
+                <CardHeader>
+                    <CardTitle class="flex items-center gap-2 text-base">{{ t('System mode') }}<Badge :variant="mode === 'live' ? 'default' : 'secondary'">{{ mode === 'live' ? t('Live') : t('Shadow') }}</Badge></CardTitle>
+                </CardHeader>
+                <CardContent class="flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <p class="text-muted-foreground">{{ mode === 'live' ? t('SMS are sent and routers are changed.') : t('Practice mode: everything is recorded, but no SMS is sent and no router is changed.') }}</p>
+                    <Button v-if="canChangeMode" size="sm" :variant="mode === 'live' ? 'outline' : 'default'" @click="switchMode">{{ mode === 'live' ? t('Back to shadow') : t('Go live') }}</Button>
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader><CardTitle class="text-base">{{ t('Quick start presets') }}</CardTitle></CardHeader>
                 <CardContent class="flex flex-wrap gap-2">

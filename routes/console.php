@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Domain\Network\RouterTunnels;
+use App\Domain\Operations\QueueHeartbeatJob;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 // The scheduler only fans work out per ISP; nothing here reads tenant data itself (docs/03).
+Schedule::job(new QueueHeartbeatJob)->everyMinute(); // read by live:check
 Schedule::command('events:sweep')->everyMinute()->withoutOverlapping();
 Schedule::command('tenants:run approvals.expire')->hourly();
 Schedule::command('tenants:run ledger.verify')->dailyAt('02:30');

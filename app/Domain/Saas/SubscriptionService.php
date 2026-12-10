@@ -42,7 +42,7 @@ final class SubscriptionService
                 'status' => 'active', 'current_period_start' => $this->today()->toDateString(),
                 'current_period_end' => $periodEnd->toDateString(), 'grace_until' => null, 'readonly_since' => null,
             ])->save();
-            Tenant::query()->whereKey($sub->tenant_id)->update(['status' => 'active']);
+            Tenant::query()->whereKey($sub->tenant_id)->whereNotIn('status', ['suspended', 'terminated'])->update(['status' => 'active']);
         });
     }
 
@@ -86,7 +86,7 @@ final class SubscriptionService
 
         DB::connection('central')->transaction(function () use ($sub, $end, $status): void {
             $sub->forceFill(['status' => $status, 'current_period_end' => $end->toDateString(), 'grace_until' => null, 'readonly_since' => null, 'canceled_at' => null])->save();
-            Tenant::query()->whereKey($sub->tenant_id)->update(['status' => $status === 'active' ? 'active' : 'trial']);
+            Tenant::query()->whereKey($sub->tenant_id)->whereNotIn('status', ['suspended', 'terminated'])->update(['status' => $status === 'active' ? 'active' : 'trial']);
         });
 
         return $end->toDateString();
@@ -100,7 +100,7 @@ final class SubscriptionService
     public function cancel(SaasSubscription $sub): void
     {
         $sub->forceFill(['status' => 'canceled', 'canceled_at' => $this->clock->now()])->save();
-        Tenant::query()->whereKey($sub->tenant_id)->update(['status' => 'readonly']);
+        Tenant::query()->whereKey($sub->tenant_id)->whereNotIn('status', ['suspended', 'terminated'])->update(['status' => 'readonly']);
     }
 
     /** Moves one subscription forward by the calendar. Returns its status afterwards. */
@@ -115,7 +115,7 @@ final class SubscriptionService
         if ($sub->status === 'past_due' && $sub->grace_until !== null && $sub->grace_until->lt($today)) {
             DB::connection('central')->transaction(function () use ($sub): void {
                 $sub->forceFill(['status' => 'readonly', 'readonly_since' => $this->clock->now()])->save();
-                Tenant::query()->whereKey($sub->tenant_id)->update(['status' => 'readonly']);
+                Tenant::query()->whereKey($sub->tenant_id)->whereNotIn('status', ['suspended', 'terminated'])->update(['status' => 'readonly']);
             });
         }
 

@@ -156,7 +156,7 @@
 **ডিজাইন:** 11, 14 §৪, 01
 - [ ] **অনলাইন gateway:** adapter ইন্টারফেস, প্রথম bKash (merchant অনুমোদন সাপেক্ষ), তারপর Nagad, aggregator; `payment_intents`, webhook পাইপলাইন (inbox, retry, DLQ), verify-based প্রক্রিয়া, late-success, refund, chargeback, settlement journal, provider-pull reconcile
 - [ ] **Customer Portal/PWA:** OTP, বিল/রসিদ, পেমেন্ট, claim, প্যাকেজ বদল, usage, ticket, রেফারেল
-- [ ] **Complain/Ticket পূর্ণ:** SLA, অটো-অ্যাসাইন, technician টাস্ক যোগ
+- [ ] **Complain/Ticket পূর্ণ:** SLA, অটো-অ্যাসাইন, technician টাস্ক যোগ; ticket-এর কারণ (reason) বাধ্যতামূলক, zone-ভিত্তিক technician ও তাদের load, ticket বিশ্লেষণ (কোন সময়ে ও কোন এলাকায় বেশি সমস্যা)। বিস্তারিত: [17-task-list.md](17-task-list.md) "ব্যবহারকারী-চাওয়া ফিচার"
 - [ ] ড্যাশবোর্ড "আপনার করণীয়" ও রিয়েলটাইম (Reverb)
 - [ ] Outage ডিটেক্টর, `MassOutageDetected` → `pause_during_outage`, SMS
 - [ ] **কমপ্লায়েন্স:** BTRC সাবস্ক্রাইবার রিপোর্ট (পাইলটের জমা দেওয়া কপির ফরম্যাটে), IP-log অনুসন্ধান ("এই সময়ে এই IP, port কার"; `nat_log_mode`-এর তিন মোড) ও এক্সপোর্ট (step-up, কারণ, `compliance_lookups` audit)
@@ -165,7 +165,7 @@
 
 ### Phase 7b: Parity মডিউল (৬–৮ সপ্তাহ)
 **ডিজাইন:** 01, 06 §৬
-- [ ] Inventory/Stock/assets, সরল Accounting (expenses, salary, period lock), Employee/HR মৌলিক
+- [ ] Inventory/Stock/assets, সরল Accounting (expenses, salary, period lock), Employee/HR মৌলিক; বেতন শিট, খরচের ক্যাটাগরি, বিনিয়োগ (capex) ম্যাপিং (সিদ্ধান্ত ২০২৬-১২-০৮: 7b-তেই থাকবে)। বিস্তারিত: [17-task-list.md](17-task-list.md) "ব্যবহারকারী-চাওয়া ফিচার"
 - [ ] **OLT/ONU:** প্রথমে SNMP read-only (status, Rx/Tx power, offline alert), ১–২ vendor (P0 জরিপে সবচেয়ে প্রচলিত; বাজারে VSOL/BDCOM/C-Data/Huawei প্রত্যেকের ইন্টারফেস আলাদা); ম্যানেজমেন্ট (ONU authorize ইত্যাদি) পরে
 - [ ] Network Diagram, Hotspot/voucher (প্রয়োজনে), Discount ওয়ার্কফ্লো, Business Target রিপোর্ট
 - [ ] Multi-vendor NAS driver (BDCOM/Huawei) বা FreeRADIUS + CoA (চাহিদা অনুযায়ী ধাপে; RADIUS হলে on-prem/edge বা local fallback বাধ্যতামূলক, 03 ডক fail-open)

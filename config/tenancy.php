@@ -12,6 +12,10 @@ return [
     // Host part of MySQL accounts created for tenants.
     'db_user_host' => env('TENANCY_DB_USER_HOST', '%'),
 
+    // Days a closed (terminated) ISP's data is kept before the platform owner may delete it for good.
+    // Never below 365: that is the proposed IP-log retention (docs/15 §খ.১); the accounting-records period still needs legal sign-off.
+    'retention_days' => (int) env('TENANCY_RETENTION_DAYS', 365),
+
     // Master keys that wrap tenant data keys: "id:base64key,id2:base64key" (32 raw bytes each).
     // Production keeps these in KMS/a secret store, never in the database.
     'master_keys' => env('TENANT_MASTER_KEYS', ''),

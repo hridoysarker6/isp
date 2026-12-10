@@ -35,6 +35,12 @@ final class RunTenantTaskJob implements ShouldQueue
 
     public function handle(TenantTasks $tasks): void
     {
+        // queued before the ISP was suspended: drop it, the next run after reopening picks the work up
+        if (in_array($this->task, TenantTasks::PAUSED_WHEN_SUSPENDED, true) && app(TenantContext::class)->currentOrNull()?->status === 'suspended') {
+            Log::info('tenant task skipped, ISP suspended', ['task' => $this->task]);
+
+            return;
+        }
         $result = $tasks->run($this->task);
         Log::info('tenant task finished', ['task' => $this->task] + $result);
     }

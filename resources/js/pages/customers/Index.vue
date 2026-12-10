@@ -17,7 +17,7 @@ interface Zone { id: number; name: string; pops: Pop[] }
 interface Branch { id: number; name: string; zones: Zone[] }
 interface Pkg { id: number; name: string; price_minor: number; type: string }
 const props = defineProps<{
-    customers: Row[]; next: number | null; filters: { q: string; status: string }; tree: Branch[]; packages: Pkg[];
+    customers: Row[]; next: number | null; filters: { q: string; status: string; zone: number; package: number; card: string }; tree: Branch[]; packages: Pkg[]; summary: Record<string, number>;
 }>();
 
 const { t, n } = useI18n();
@@ -27,7 +27,21 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: t('Customers'), href: '/customer
 
 const q = ref(props.filters.q);
 const status = ref(props.filters.status);
-const search = () => router.get(route('customers.index'), { q: q.value || undefined, status: status.value || undefined }, { preserveState: true, replace: true });
+const zoneId = ref(props.filters.zone || '');
+const packageId = ref(props.filters.package || '');
+const card = ref(props.filters.card);
+const allZones = computed(() => props.tree.flatMap((b) => b.zones));
+const query = () => ({ q: q.value || undefined, status: status.value || undefined, zone: zoneId.value || undefined, package: packageId.value || undefined, card: card.value || undefined });
+const search = () => router.get(route('customers.index'), query(), { preserveState: true, replace: true });
+const pick = (c: string) => {
+    card.value = card.value === c ? '' : c;
+    status.value = '';
+    search();
+};
+const cards = [
+    ['total', 'Total', ''], ['active', 'Active', 'active'], ['expired', 'Expired', 'expired'], ['expire_today', 'Expires today', 'expire_today'], ['expire_3', 'Within 3 days', 'expire_3'],
+    ['expire_7', 'Within 7 days', 'expire_7'], ['suspended', 'Suspended', 'suspended'], ['new_month', 'New this month', 'new_month'],
+];
 
 const open = ref(false);
 const form = useForm({
@@ -48,6 +62,12 @@ const tone = (s: string) => (s === 'active' ? 'default' : s === 'blocked' ? 'des
             <p v-if="errors.step_up" class="rounded-md border p-3 text-sm">
                 {{ t('Exporting needs a fresh password check. Confirm your password on the Staff page, then try again.') }}
             </p>
+            <div class="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
+                <button v-for="[key, label, value] in cards" :key="key" type="button" class="rounded-lg border p-3 text-left hover:bg-muted/50" :class="card === value && (value !== '' || !card) ? 'border-primary bg-muted/50' : ''" @click="pick(value)">
+                    <p class="text-xs text-muted-foreground">{{ t(label) }}</p>
+                    <p class="text-xl font-semibold">{{ n(summary[key] ?? 0) }}</p>
+                </button>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
                 <form class="flex flex-1 flex-wrap gap-2" @submit.prevent="search">
                     <Input v-model="q" class="max-w-sm" :placeholder="t('Name, phone, ID or PPPoE username')" />
@@ -55,6 +75,8 @@ const tone = (s: string) => (s === 'active' ? 'default' : s === 'blocked' ? 'des
                         <option value="">{{ t('All statuses') }}</option>
                         <option v-for="s in ['new', 'active', 'left', 'blocked']" :key="s" :value="s">{{ t(s) }}</option>
                     </select>
+                    <select v-model="zoneId" :class="sel" @change="search"><option value="">{{ t('All areas') }}</option><option v-for="z in allZones" :key="z.id" :value="z.id">{{ z.name }}</option></select>
+                    <select v-model="packageId" :class="sel" @change="search"><option value="">{{ t('All packages') }}</option><option v-for="p in packages" :key="p.id" :value="p.id">{{ p.name }}</option></select>
                     <Button type="submit" variant="outline">{{ t('Search') }}</Button>
                 </form>
                 <a :href="route('customers.export')" class="text-sm underline">{{ t('Export all (CSV)') }}</a>
@@ -113,7 +135,7 @@ const tone = (s: string) => (s === 'active' ? 'default' : s === 'blocked' ? 'des
                     </table>
                 </CardContent>
             </Card>
-            <div v-if="next"><Link :href="route('customers.index', { q: filters.q || undefined, status: filters.status || undefined, after: next })" class="text-sm underline">{{ t('Next') }}</Link></div>
+            <div v-if="next"><Link :href="route('customers.index', { ...query(), after: next })" class="text-sm underline">{{ t('Next') }}</Link></div>
         </div>
     </AppLayout>
 </template>

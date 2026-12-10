@@ -34,6 +34,14 @@ final class TenantTasks
         'billing.invoices', 'billing.latefees', 'billing.recognize', 'sms.deliver', 'sms.reminders',
         'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages', 'payments.intents'];
 
+    /**
+     * What stops while the platform has an ISP suspended: everything that reaches the outside world (SMS, routers, payment
+     * gateways) or changes a customer's service. The ISP's own records keep their housekeeping (ledger check, pruning,
+     * billing, approvals). Everything resumes on its own once the ISP is opened again.
+     */
+    public const PAUSED_WHEN_SUSPENDED = ['network.dispatch', 'network.sessions', 'network.reconcile', 'sms.deliver', 'sms.reminders',
+        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages', 'payments.intents'];
+
     public function __construct(
         private readonly ApprovalService $approvals,
         private readonly LedgerVerifier $ledger,

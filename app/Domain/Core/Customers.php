@@ -11,6 +11,8 @@ use App\Domain\Permissions\FieldMask;
 use App\Domain\Permissions\PermissionException;
 use App\Domain\Permissions\ScopedQuery;
 use App\Domain\Settings\SettingsResolver;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Psr\Clock\ClockInterface;
@@ -28,6 +30,7 @@ final class Customers
         private readonly SettingsResolver $settings,
         private readonly TenantCipher $cipher,
         private readonly ClockInterface $clock,
+        private readonly FieldMask $mask,
     ) {}
 
     /**
@@ -174,11 +177,20 @@ final class Customers
      *
      * @return array{data: array<int, array<string, mixed>>, next_cursor: ?int}
      */
-    public function search(int $actorId, ?string $term = null, ?string $status = null, int $limit = 25, ?int $afterId = null): array
+    public function search(int $actorId, ?string $term = null, ?string $status = null, int $limit = 25, ?int $afterId = null, ?int $zoneId = null, ?int $packageId = null, ?string $card = null): array
     {
         $this->authorizer->ensure($actorId, 'customers.view', readOnly: true);
         $q = DB::connection('tenant')->table('customers');
         $this->scoped->apply($q, $actorId, 'customers.view');
+        if ($zoneId !== null) {
+            $q->where('zone_id', $zoneId);
+        }
+        if ($packageId !== null) {
+            $q->whereIn('id', DB::connection('tenant')->table('connections')->select('customer_id')->where('package_id', $packageId));
+        }
+        if ($card !== null && $card !== '') {
+            $this->applyCard($q, $card);
+        }
         if ($status !== null && $status !== '') {
             $q->where('status', $status);
         }
@@ -211,6 +223,73 @@ final class Customers
             ])->values()->all(),
             'next_cursor' => $more && $rows->last() !== null ? (int) $rows->last()->id : null,
         ];
+    }
+
+    public const CARDS = ['active', 'new', 'left', 'blocked', 'expired', 'expire_today', 'expire_3', 'expire_7', 'suspended', 'new_month'];
+
+    /**
+     * The numbers on the cards above the customer list. Each one is exactly what the same card shows when clicked (same filter, same scope).
+     *
+     * @return array<string, int>
+     */
+    public function summary(int $actorId): array
+    {
+        $this->authorizer->ensure($actorId, 'customers.view', readOnly: true);
+        $count = function (?string $card) use ($actorId): int {
+            $q = DB::connection('tenant')->table('customers');
+            $this->scoped->apply($q, $actorId, 'customers.view');
+            if ($card !== null) {
+                $this->applyCard($q, $card);
+            }
+
+            return $q->count();
+        };
+        $out = ['total' => $count(null)];
+        foreach (self::CARDS as $card) {
+            $out[$card] = $count($card);
+        }
+
+        return $out;
+    }
+
+    /** @param  Builder  $q */
+    private function applyCard($q, string $card): void
+    {
+        if (! in_array($card, self::CARDS, true)) {
+            throw new PermissionException('Unknown filter.');
+        }
+        $today = CarbonImmutable::instance($this->clock->now())->setTimezone('Asia/Dhaka')->startOfDay();
+        $live = fn () => DB::connection('tenant')->table('connections')->select('customer_id')->where('status', 'active');
+        match ($card) {
+            'active', 'new', 'left', 'blocked' => $q->where('status', $card),
+            'new_month' => $q->where('joined_at', '>=', $today->startOfMonth()->format('Y-m-d')),
+            'expired' => $q->whereIn('id', $live()->where('expires_on', '<', $today->format('Y-m-d'))),
+            'expire_today' => $q->whereIn('id', $live()->where('expires_on', $today->format('Y-m-d'))),
+            'expire_3' => $q->whereIn('id', $live()->whereBetween('expires_on', [$today->format('Y-m-d'), $today->addDays(3)->format('Y-m-d')])),
+            'expire_7' => $q->whereIn('id', $live()->whereBetween('expires_on', [$today->format('Y-m-d'), $today->addDays(7)->format('Y-m-d')])),
+            'suspended' => $q->whereIn('id', $live()->where('service_level', '!=', 'normal')),
+        };
+    }
+
+    /**
+     * The links a phone camera opens from the QR code: WhatsApp chat and a call. The full number is shown only to someone
+     * who may reveal it, and every reveal is written to the data-access log. `$trusted` skips the customer scope for a caller
+     * that has already proven the person may work on this customer (a technician's own ticket).
+     *
+     * @return array{whatsapp: string, tel: string}
+     */
+    public function contactLinks(int $actorId, int $customerId, bool $trusted = false): array
+    {
+        $this->authorizer->ensure($actorId, 'customers.secret.reveal');
+        $q = DB::connection('tenant')->table('customers')->where('id', $customerId);
+        if (! $trusted) {
+            $this->scoped->apply($q, $actorId, 'customers.view');
+        }
+        $c = $q->first() ?? throw new PermissionException('Customer not found.');
+        $phone = PhoneNumber::normalize((string) $c->phone) ?? throw new PermissionException('This customer has no valid mobile number.');
+        $this->mask->reveal($actorId, 'customers.secret.reveal', 'customer', $customerId, 'phone', $phone, 'Contact QR code');
+
+        return ['whatsapp' => 'https://wa.me/88'.$phone, 'tel' => 'tel:+88'.$phone];
     }
 
     /** @return array<string, mixed> */

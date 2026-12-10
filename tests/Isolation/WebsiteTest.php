@@ -56,6 +56,34 @@ it('shows visitors the saved page with only the packages the ISP chose', functio
         ->where('branding.display_name', 'Site A Net'));
 });
 
+it('shows areas, local servers, questions and the highlighted package', function () {
+    $extra = [
+        'featured_package' => $this->ids['home'],
+        'areas' => ['Mirpur 10', ' ', 'Mirpur 10', 'Pallabi'],
+        'local_links' => [
+            ['title' => 'Live TV', 'url' => 'http://10.10.10.10:8080', 'kind' => 'live_tv'],
+            ['title' => '', 'url' => 'http://dropped.test', 'kind' => 'movie'],
+        ],
+        'faqs' => [['question' => 'How fast is setup?', 'answer' => 'Within 24 hours.'], ['question' => 'No answer', 'answer' => '']],
+    ];
+    $this->actingAs($this->owner)->withSession($this->session)
+        ->put('http://site-a.isp.test/admin/website', $extra + $this->form)->assertSessionHasNoErrors();
+    auth()->logout();
+
+    $this->get('http://site-a.isp.test/')->assertOk()->assertInertia(fn ($p) => $p->component('site/Landing')
+        ->where('site.featured_package', $this->ids['home'])
+        ->where('site.areas', ['Mirpur 10', 'Pallabi'])
+        ->has('site.local_links', 1)
+        ->where('site.local_links.0.kind', 'live_tv')
+        ->has('site.faqs', 1));
+
+    // highlighting a package the page hides highlights nothing
+    $this->actingAs($this->owner)->withSession($this->session)
+        ->put('http://site-a.isp.test/admin/website', ['featured_package' => $this->ids['office']] + $extra + $this->form)->assertSessionHasNoErrors();
+    auth()->logout();
+    $this->get('http://site-a.isp.test/')->assertInertia(fn ($p) => $p->where('site.featured_package', null));
+});
+
 it('goes straight to the staff screens when the page is switched off', function () {
     $this->actingAs($this->owner)->withSession($this->session)
         ->put('http://site-a.isp.test/admin/website', ['published' => false] + $this->form)->assertSessionHasNoErrors();
@@ -68,6 +96,9 @@ it('keeps guests and unsafe links out', function () {
     $this->put('http://site-a.isp.test/admin/website', $this->form)->assertRedirect();
     $this->actingAs($this->owner)->withSession($this->session)
         ->put('http://site-a.isp.test/admin/website', ['facebook' => 'javascript:alert(1)'] + $this->form)->assertSessionHasErrors('facebook');
+    $this->actingAs($this->owner)->withSession($this->session)
+        ->put('http://site-a.isp.test/admin/website', ['local_links' => [['title' => 'X', 'url' => 'javascript:alert(1)', 'kind' => 'movie']]] + $this->form)
+        ->assertSessionHasErrors('local_links.0.url');
 });
 
 it('takes a logo, serves it to visitors, and removes it again', function () {

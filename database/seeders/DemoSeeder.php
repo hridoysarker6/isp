@@ -207,6 +207,45 @@ class DemoSeeder extends Seeder
                 $site->brand($owner, '', $accent);
             });
         }
+        $this->websiteExtras();
+    }
+
+    /**
+     * Areas, local (BDIX) servers, common questions and a highlighted package for Padma's page.
+     * A page that already lists areas keeps what it has, so this can run on an existing demo too.
+     */
+    public function websiteExtras(): void
+    {
+        $tenant = Tenant::query()->where('slug', 'padma')->first();
+        if ($tenant === null) {
+            return;
+        }
+        app(TenantContext::class)->run($tenant->toCurrent(), function (): void {
+            $site = app(SiteProfile::class);
+            if ($site->content()['areas'] !== []) {
+                return;
+            }
+            $owner = (int) DB::connection('tenant')->table('users')->where('email', 'owner@padma.isp.test')->value('id');
+            $featured = DB::connection('tenant')->table('packages')->whereNull('deleted_at')->where('is_active', true)->where('name', 'Home 20 Mbps')->value('id');
+            $site->save($owner, [
+                'featured_package' => $featured === null ? null : (int) $featured,
+                'areas' => ['মিরপুর 1', 'মিরপুর 2', 'মিরপুর 10', 'মিরপুর 11', 'মিরপুর 12', 'পল্লবী', 'কাজীপাড়া', 'শেওড়াপাড়া', 'রূপনগর', 'কালশী'],
+                'local_links' => [
+                    ['title' => 'Padma TV', 'url' => 'http://tv.padma.isp.test', 'kind' => 'live_tv'],
+                    ['title' => 'Sports Live', 'url' => 'http://10.16.100.5:8080', 'kind' => 'live_tv'],
+                    ['title' => 'Padma Movies', 'url' => 'http://movie.padma.isp.test', 'kind' => 'movie'],
+                    ['title' => 'Padma FTP', 'url' => 'http://ftp.padma.isp.test', 'kind' => 'ftp'],
+                    ['title' => 'Torrent Mirror', 'url' => 'http://10.16.100.9', 'kind' => 'torrent'],
+                    ['title' => 'Game Server', 'url' => 'http://game.padma.isp.test', 'kind' => 'game'],
+                ],
+                'faqs' => [
+                    ['question' => 'নতুন সংযোগ পেতে কত দিন লাগে?', 'answer' => 'আপনার এলাকায় লাইন থাকলে সাধারণত 24 থেকে 48 ঘণ্টার মধ্যে সংযোগ দিই।'],
+                    ['question' => 'বিল কীভাবে দেব?', 'answer' => 'bKash, Nagad বা অফিসে নগদে দিতে পারেন। পাঠানোর সময় রেফারেন্সে আপনার কাস্টমার ID লিখুন।'],
+                    ['question' => 'লাইন বন্ধ হলে কী করব?', 'answer' => 'আগে রাউটার একবার বন্ধ করে আবার চালু করুন। তাতেও না হলে কাস্টমার ID দিয়ে ফোন বা WhatsApp করুন।'],
+                    ['question' => 'BDIX সার্ভার কি সব প্যাকেজে চলে?', 'answer' => 'হ্যাঁ, আমাদের যেকোনো সংযোগ থেকে BDIX সার্ভার পুরো গতিতে খোলে।'],
+                ],
+            ]);
+        });
     }
 
     private function applications(CarbonImmutable $today, int $platformUserId): void

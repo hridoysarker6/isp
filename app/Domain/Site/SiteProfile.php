@@ -20,6 +20,8 @@ use Psr\Clock\ClockInterface;
 /**
  * The ISP's public web page: its slogan, services and contacts, its logo, and the packages it chooses to show.
  * Everything here is meant to be read by anyone, so nothing private belongs in it.
+ *
+ * @phpstan-type Content array{published: bool, slogan: string, about: string, price_note: string, services: list<array{title: string, description: string}>, phone: string, whatsapp: string, email: string, address: string, hours: string, facebook: string, hidden_packages: list<int>, featured_package: int|null, areas: list<string>, local_links: list<array{title: string, url: string, kind: string}>, faqs: list<array{question: string, answer: string}>}
  */
 final class SiteProfile
 {
@@ -28,6 +30,9 @@ final class SiteProfile
     public const LOGO_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
 
     public const LOGO_MAX_KB = 1024;
+
+    /** What a local (BDIX) server offers; the page groups the links by it. */
+    public const LINK_KINDS = ['live_tv', 'movie', 'ftp', 'torrent', 'game', 'other'];
 
     private const DEFAULTS = [
         'published' => true,
@@ -42,6 +47,10 @@ final class SiteProfile
         'hours' => '',
         'facebook' => '',
         'hidden_packages' => [],
+        'featured_package' => null,
+        'areas' => [],
+        'local_links' => [],
+        'faqs' => [],
     ];
 
     public function __construct(
@@ -53,13 +62,13 @@ final class SiteProfile
         private readonly ClockInterface $clock,
     ) {}
 
-    /** @return array{published: bool, slogan: string, about: string, price_note: string, services: list<array{title: string, description: string}>, phone: string, whatsapp: string, email: string, address: string, hours: string, facebook: string, hidden_packages: list<int>} */
+    /** @return Content */
     public function content(): array
     {
         $json = DB::connection('tenant')->table('site_profile')->where('id', 1)->value('content');
         $saved = is_string($json) ? json_decode($json, true) : null;
 
-        /** @var array{published: bool, slogan: string, about: string, price_note: string, services: list<array{title: string, description: string}>, phone: string, whatsapp: string, email: string, address: string, hours: string, facebook: string, hidden_packages: list<int>} */
+        /** @var Content */
         return array_merge(self::DEFAULTS, is_array($saved) ? array_intersect_key($saved, self::DEFAULTS) : []);
     }
 
@@ -73,10 +82,13 @@ final class SiteProfile
         $content = $this->content();
         $hidden = $content['hidden_packages'];
         unset($content['hidden_packages']);
+        $packages = array_values(array_filter($this->activePackages(), fn (array $p): bool => ! in_array($p['id'], $hidden, true)));
+        // a highlighted package that was hidden or stopped selling is simply not highlighted
+        if (! in_array($content['featured_package'], array_column($packages, 'id'), true)) {
+            $content['featured_package'] = null;
+        }
 
-        return $content + [
-            'packages' => array_values(array_filter($this->activePackages(), fn (array $p): bool => ! in_array($p['id'], $hidden, true))),
-        ];
+        return $content + ['packages' => $packages];
     }
 
     /** @return array<string, mixed> */
@@ -106,6 +118,10 @@ final class SiteProfile
                 $key === 'published' => (bool) $input[$key],
                 $key === 'services' => $this->services((array) $input[$key]),
                 $key === 'hidden_packages' => array_values(array_unique(array_map('intval', (array) $input[$key]))),
+                $key === 'featured_package' => $input[$key] === null || $input[$key] === '' ? null : (int) $input[$key],
+                $key === 'areas' => $this->areas((array) $input[$key]),
+                $key === 'local_links' => $this->localLinks((array) $input[$key]),
+                $key === 'faqs' => $this->faqs((array) $input[$key]),
                 default => trim((string) ($input[$key] ?? '')),
             };
         }
@@ -193,6 +209,63 @@ final class SiteProfile
             $title = trim((string) (is_array($row) ? ($row['title'] ?? '') : ''));
             if ($title !== '') {
                 $out[] = ['title' => $title, 'description' => trim((string) ($row['description'] ?? ''))];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $rows
+     * @return list<string>
+     */
+    private function areas(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            $name = trim(is_scalar($row) ? (string) $row : '');
+            if ($name !== '' && ! in_array($name, $out, true)) {
+                $out[] = $name;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $rows
+     * @return list<array{title: string, url: string, kind: string}>
+     */
+    private function localLinks(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $title = trim((string) ($row['title'] ?? ''));
+            $url = trim((string) ($row['url'] ?? ''));
+            if ($title !== '' && $url !== '') {
+                $kind = (string) ($row['kind'] ?? 'other');
+                $out[] = ['title' => $title, 'url' => $url, 'kind' => in_array($kind, self::LINK_KINDS, true) ? $kind : 'other'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $rows
+     * @return list<array{question: string, answer: string}>
+     */
+    private function faqs(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            $question = trim((string) (is_array($row) ? ($row['question'] ?? '') : ''));
+            $answer = trim((string) (is_array($row) ? ($row['answer'] ?? '') : ''));
+            if ($question !== '' && $answer !== '') {
+                $out[] = ['question' => $question, 'answer' => $answer];
             }
         }
 

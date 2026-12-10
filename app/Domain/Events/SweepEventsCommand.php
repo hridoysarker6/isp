@@ -19,6 +19,9 @@ final class SweepEventsCommand extends Command
     {
         Tenant::query()->whereIn('status', ['trial', 'active', 'readonly', 'suspended'])->each(
             function (Tenant $tenant) use ($context): void {
+                if ($tenant->status === 'suspended') {
+                    return; // the events stay pending and go out once the ISP is opened again
+                }
                 $context->run($tenant->toCurrent(), function (): void {
                     $this->option('sync') ? DispatchPendingEventsJob::dispatchSync() : DispatchPendingEventsJob::dispatch();
                 });

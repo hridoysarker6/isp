@@ -44,7 +44,7 @@ const left = (r: Row) => (r.days_left < 0 ? `${-r.days_left} days over` : r.days
         </Card>
 
         <Card>
-            <CardHeader><CardTitle class="text-base">Latest payments</CardTitle></CardHeader>
+            <CardHeader><CardTitle class="flex items-center justify-between text-base">Latest payments <Link href="/payments" class="text-sm font-normal text-primary underline-offset-2 hover:underline">All payments & receipts</Link></CardTitle></CardHeader>
             <CardContent>
                 <table class="w-full text-sm">
                     <thead class="text-left text-muted-foreground"><tr><th class="py-1">When</th><th>ISP</th><th>Amount</th><th>How</th><th>Paid until</th><th>Recorded by</th></tr></thead>

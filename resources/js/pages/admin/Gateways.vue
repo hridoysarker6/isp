@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import StepUpCard from '@/components/StepUpCard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -68,6 +69,7 @@ const modeLabel = (m: string) => (m === 'live' ? t('Live') : t('Sandbox'));
             <p class="max-w-3xl text-sm text-muted-foreground">
                 {{ t('Customers pay through your own merchant account with each provider. The money goes straight to you. Keys are stored encrypted and are never shown again.') }}
             </p>
+            <StepUpCard />
             <InputError :message="errors.user" />
 
             <Card v-for="g in gateways" :key="g.provider">

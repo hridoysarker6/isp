@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import StepUpCard from '@/components/StepUpCard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,6 +45,7 @@ const tone = (s: string) => (s === 'up' ? 'default' : s === 'down' ? 'destructiv
         <Head :title="rt.name" />
         <div class="space-y-6 p-4">
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
+            <StepUpCard />
             <InputError :message="errors.user || errors.permission" />
 
             <Card>

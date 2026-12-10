@@ -11,7 +11,7 @@ final class SmsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(SmsGateway::class, NullGateway::class);
+        $this->app->singleton(SmsGateway::class, HttpSmsGateway::class);
         $this->callAfterResolving(ConsumerRegistry::class, function (ConsumerRegistry $registry): void {
             $registry->register($this->app->make(SmsEventConsumer::class));
         });

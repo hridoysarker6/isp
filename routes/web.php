@@ -8,10 +8,15 @@ use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\CollectorController as AdminCollectorController;
 use App\Http\Controllers\Admin\ComplianceController;
+use App\Http\Controllers\Admin\CutoverController;
 use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
+use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\GatewayController;
 use App\Http\Controllers\Admin\IncomingController;
+use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\InvestmentController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\ResellerController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RouterController;
@@ -28,12 +33,14 @@ use App\Http\Controllers\Central\DashboardController as CentralDashboardControll
 use App\Http\Controllers\Central\GatewayWebhookController;
 use App\Http\Controllers\Central\HomeController;
 use App\Http\Controllers\Central\LoginController as CentralLoginController;
+use App\Http\Controllers\Central\PaymentController as CentralPaymentController;
 use App\Http\Controllers\Central\PlanController as CentralPlanController;
 use App\Http\Controllers\Central\PlatformAuditController as CentralAuditController;
 use App\Http\Controllers\Central\RegisterController;
 use App\Http\Controllers\Central\StaffController;
 use App\Http\Controllers\Central\SubscriptionController;
 use App\Http\Controllers\Central\TenantController as CentralTenantController;
+use App\Http\Controllers\Central\UsageController as CentralUsageController;
 use App\Http\Controllers\Collector\DeviceController as CollectorDeviceController;
 use App\Http\Controllers\Collector\HomeController as CollectorHomeController;
 use App\Http\Controllers\Core\CustomerController;
@@ -48,6 +55,7 @@ use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PayPageController;
 use App\Http\Controllers\Reseller\PortalController as ResellerPortalController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\TechnicianController;
 use App\Http\Middleware\EnsurePlatformUserActive;
 use Illuminate\Support\Facades\Route;
 
@@ -71,7 +79,15 @@ Route::domain((string) config('tenancy.central_host'))->name('central.')->group(
         Route::post('tenants/{tenant}/plan', [CentralTenantController::class, 'changePlan'])->name('tenants.plan');
         Route::post('tenants/{tenant}/cancel', [CentralTenantController::class, 'cancel'])->name('tenants.cancel');
         Route::post('tenants/{tenant}/extend', [CentralTenantController::class, 'extend'])->name('tenants.extend');
+        Route::post('tenants/{tenant}/suspend', [CentralTenantController::class, 'suspend'])->middleware('throttle:10,1')->name('tenants.suspend');
+        Route::post('tenants/{tenant}/resume', [CentralTenantController::class, 'resume'])->middleware('throttle:10,1')->name('tenants.resume');
+        Route::post('tenants/{tenant}/terminate', [CentralTenantController::class, 'terminate'])->middleware('throttle:5,1')->name('tenants.terminate');
+        Route::post('tenants/{tenant}/purge', [CentralTenantController::class, 'purge'])->middleware('throttle:3,1')->name('tenants.purge');
         Route::get('subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions');
+        Route::get('usage', [CentralUsageController::class, 'index'])->name('usage');
+        Route::get('payments', [CentralPaymentController::class, 'index'])->name('payments');
+        Route::get('payments.csv', [CentralPaymentController::class, 'csv'])->middleware('throttle:20,1')->name('payments.csv');
+        Route::get('payments/{payment}', [CentralPaymentController::class, 'receipt'])->whereNumber('payment')->name('payments.receipt');
         Route::get('staff', [StaffController::class, 'index'])->name('staff');
         Route::post('staff', [StaffController::class, 'store'])->middleware('throttle:20,1')->name('staff.store');
         Route::put('staff/{user}', [StaffController::class, 'update'])->whereNumber('user')->name('staff.update');
@@ -128,6 +144,12 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
         Route::post('reseller/connections/{connection}/suspend', [ResellerPortalController::class, 'suspend'])->whereNumber('connection')->name('reseller.suspend');
         Route::post('reseller/connections/{connection}/unsuspend', [ResellerPortalController::class, 'unsuspend'])->whereNumber('connection')->name('reseller.unsuspend');
 
+        Route::get('technician', [TechnicianController::class, 'index'])->name('technician.home');
+        Route::get('technician/tickets/{ticket}/contact', [TechnicianController::class, 'contact'])->whereNumber('ticket')->middleware('throttle:30,1')->name('technician.contact');
+        Route::post('technician/tickets/{ticket}/start', [TechnicianController::class, 'start'])->whereNumber('ticket')->middleware('throttle:60,1')->name('technician.start');
+        Route::post('technician/tickets/{ticket}/comment', [TechnicianController::class, 'comment'])->whereNumber('ticket')->middleware('throttle:60,1')->name('technician.comment');
+        Route::post('technician/tickets/{ticket}/close', [TechnicianController::class, 'close'])->whereNumber('ticket')->middleware('throttle:60,1')->name('technician.close');
+
         // The field app (PWA). The page to add this phone is open to a collector; everything else needs an approved phone.
         Route::get('collector/device', [CollectorDeviceController::class, 'show'])->name('collector.device');
         Route::post('collector/device', [CollectorDeviceController::class, 'request'])->middleware('throttle:6,1')->name('collector.device.request');
@@ -153,6 +175,7 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
         Route::get('customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
+        Route::get('customers/{customer}/contact', [CustomerController::class, 'contact'])->whereNumber('customer')->middleware('throttle:30,1')->name('customers.contact');
         Route::patch('customers/{customer}/status', [CustomerController::class, 'status'])->whereNumber('customer')->name('customers.status');
 
         Route::prefix('admin')->group(function () {
@@ -165,6 +188,46 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::post('imports/{batch}/commit', [ImportController::class, 'commit'])->name('admin.imports.commit');
             Route::post('imports/{batch}/undo', [ImportController::class, 'undo'])->name('admin.imports.undo');
             Route::get('imports/{batch}/errors', [ImportController::class, 'errors'])->name('admin.imports.errors');
+            Route::get('cutover', [CutoverController::class, 'index'])->name('admin.cutover');
+            Route::get('cutover/{kind}.csv', [CutoverController::class, 'csv'])->where('kind', '[a-z_]+')->name('admin.cutover.csv');
+            Route::post('cutover/execute', [CutoverController::class, 'execute'])->middleware('throttle:5,1')->name('admin.cutover.execute');
+            Route::post('cutover/rollback', [CutoverController::class, 'rollback'])->middleware('throttle:5,1')->name('admin.cutover.rollback');
+            Route::get('expenses', [ExpenseController::class, 'index'])->name('admin.expenses');
+            Route::get('expenses.csv', [ExpenseController::class, 'csv'])->name('admin.expenses.csv');
+            Route::post('expenses', [ExpenseController::class, 'store'])->middleware('throttle:60,1')->name('admin.expenses.store');
+            Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->whereNumber('expense')->name('admin.expenses.approve');
+            Route::post('expenses/{expense}/reject', [ExpenseController::class, 'reject'])->whereNumber('expense')->name('admin.expenses.reject');
+            Route::post('expenses/{expense}/void', [ExpenseController::class, 'void'])->whereNumber('expense')->name('admin.expenses.void');
+            Route::get('expenses/{expense}/receipt', [ExpenseController::class, 'receipt'])->whereNumber('expense')->name('admin.expenses.receipt');
+            Route::get('investments', [InvestmentController::class, 'index'])->name('admin.investments');
+            Route::post('investments', [InvestmentController::class, 'store'])->middleware('throttle:60,1')->name('admin.investments.store');
+            Route::post('investments/{investment}/approve', [InvestmentController::class, 'approve'])->whereNumber('investment')->name('admin.investments.approve');
+            Route::post('investments/{investment}/reject', [InvestmentController::class, 'reject'])->whereNumber('investment')->name('admin.investments.reject');
+            Route::post('investments/{investment}/void', [InvestmentController::class, 'void'])->whereNumber('investment')->name('admin.investments.void');
+            Route::get('inventory', [InventoryController::class, 'index'])->name('admin.inventory');
+            Route::middleware('throttle:60,1')->group(function (): void {
+                Route::post('inventory/items', [InventoryController::class, 'storeItem'])->name('admin.inventory.items');
+                Route::post('inventory/receive', [InventoryController::class, 'receive'])->name('admin.inventory.receive');
+                Route::post('inventory/issue', [InventoryController::class, 'issue'])->name('admin.inventory.issue');
+                Route::post('inventory/return', [InventoryController::class, 'giveBack'])->name('admin.inventory.return');
+                Route::post('inventory/install', [InventoryController::class, 'install'])->name('admin.inventory.install');
+                Route::post('inventory/recover', [InventoryController::class, 'recover'])->name('admin.inventory.recover');
+                Route::post('inventory/damage', [InventoryController::class, 'damage'])->name('admin.inventory.damage');
+                Route::post('inventory/adjust', [InventoryController::class, 'adjust'])->name('admin.inventory.adjust');
+            });
+            Route::post('expense-categories', [ExpenseController::class, 'categoryAdd'])->name('admin.expense-categories.add');
+            Route::post('expense-categories/{category}/toggle', [ExpenseController::class, 'categoryToggle'])->whereNumber('category')->name('admin.expense-categories.toggle');
+            Route::get('payroll', [PayrollController::class, 'index'])->name('admin.payroll');
+            Route::post('payroll/employees', [PayrollController::class, 'employeeStore'])->name('admin.payroll.employees.store');
+            Route::put('payroll/employees/{employee}/pay', [PayrollController::class, 'employeePay'])->whereNumber('employee')->name('admin.payroll.employees.pay');
+            Route::post('payroll/employees/{employee}/left', [PayrollController::class, 'employeeLeft'])->whereNumber('employee')->name('admin.payroll.employees.left');
+            Route::post('payroll/employees/{employee}/advance', [PayrollController::class, 'advance'])->whereNumber('employee')->middleware('throttle:30,1')->name('admin.payroll.advance');
+            Route::post('payroll/runs', [PayrollController::class, 'generate'])->middleware('throttle:10,1')->name('admin.payroll.generate');
+            Route::put('payroll/runs/{run}/lines/{employee}', [PayrollController::class, 'adjust'])->whereNumber(['run', 'employee'])->name('admin.payroll.adjust');
+            Route::delete('payroll/runs/{run}', [PayrollController::class, 'discard'])->whereNumber('run')->name('admin.payroll.discard');
+            Route::post('payroll/runs/{run}/pay', [PayrollController::class, 'pay'])->whereNumber('run')->middleware('throttle:10,1')->name('admin.payroll.pay');
+            Route::get('payroll/runs/{run}.csv', [PayrollController::class, 'csv'])->whereNumber('run')->name('admin.payroll.csv');
+            Route::get('payroll/runs/{run}/slip/{employee}', [PayrollController::class, 'payslip'])->whereNumber(['run', 'employee'])->name('admin.payroll.slip');
             Route::get('website', [WebsiteController::class, 'index'])->name('admin.website');
             Route::put('website', [WebsiteController::class, 'update'])->name('admin.website.update');
             Route::post('website/logo', [WebsiteController::class, 'logo'])->middleware('throttle:20,1')->name('admin.website.logo');
@@ -189,6 +252,7 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::put('roles/{role}/limit', [RoleController::class, 'limit'])->name('admin.roles.limit');
             Route::get('settings', [SettingsController::class, 'index'])->name('admin.settings');
             Route::put('settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+            Route::put('operating-mode', [SettingsController::class, 'mode'])->name('admin.operating-mode');
             Route::get('gateways', [GatewayController::class, 'index'])->name('admin.gateways');
             Route::put('gateways/{provider}', [GatewayController::class, 'save'])->name('admin.gateways.save');
             Route::post('gateways/{provider}/test', [GatewayController::class, 'test'])->middleware('throttle:10,1')->name('admin.gateways.test');
@@ -235,6 +299,8 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::get('sms', [SmsController::class, 'index'])->name('admin.sms');
             Route::put('sms/templates/{code}', [SmsController::class, 'template'])->name('admin.sms.template');
             Route::post('sms/credit', [SmsController::class, 'topUp'])->name('admin.sms.credit');
+            Route::put('sms/gateway', [SmsController::class, 'gateway'])->name('admin.sms.gateway');
+            Route::post('sms/gateway/test', [SmsController::class, 'test'])->middleware('throttle:5,1')->name('admin.sms.gateway.test');
             Route::get('compliance', [ComplianceController::class, 'index'])->name('admin.compliance');
             Route::post('compliance/lookup', [ComplianceController::class, 'lookup'])->name('admin.compliance.lookup');
             Route::post('compliance/mappings', [ComplianceController::class, 'mapping'])->name('admin.compliance.mapping');
@@ -266,6 +332,10 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::post('tickets/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('admin.tickets.assign');
             Route::post('tickets/{ticket}/comment', [TicketController::class, 'comment'])->whereNumber('ticket')->name('admin.tickets.comment');
             Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->whereNumber('ticket')->name('admin.tickets.close');
+            Route::get('tickets/{ticket}/contact', [TicketController::class, 'contact'])->whereNumber('ticket')->middleware('throttle:30,1')->name('admin.tickets.contact');
+            Route::put('technicians/{user}/zones', [TicketController::class, 'zones'])->whereNumber('user')->name('admin.technicians.zones');
+            Route::post('ticket-reasons', [TicketController::class, 'reasonAdd'])->name('admin.ticket-reasons.add');
+            Route::post('ticket-reasons/{code}/toggle', [TicketController::class, 'reasonToggle'])->name('admin.ticket-reasons.toggle');
             Route::get('collectors', [AdminCollectorController::class, 'index'])->name('admin.collectors');
             Route::post('collectors', [AdminCollectorController::class, 'enrol'])->name('admin.collectors.enrol');
             Route::get('collectors/{user}', [AdminCollectorController::class, 'show'])->whereNumber('user')->name('admin.collectors.show');

@@ -26,8 +26,15 @@ final class RunTenantTaskCommand extends Command
 
         $n = 0;
         $failed = 0;
+        $skipped = 0;
+        $paused = in_array($task, TenantTasks::PAUSED_WHEN_SUSPENDED, true);
         Tenant::query()->whereIn('status', ['trial', 'active', 'readonly', 'suspended'])->each(
-            function (Tenant $tenant) use ($context, $tasks, $task, &$n, &$failed): void {
+            function (Tenant $tenant) use ($context, $tasks, $task, $paused, &$n, &$failed, &$skipped): void {
+                if ($paused && $tenant->status === 'suspended') {
+                    $skipped++;
+
+                    return;
+                }
                 $context->run($tenant->toCurrent(), function () use ($tasks, $task, $tenant, &$n, &$failed): void {
                     if (! $this->option('sync')) {
                         RunTenantTaskJob::dispatch($task);
@@ -45,7 +52,7 @@ final class RunTenantTaskCommand extends Command
                 });
             }
         );
-        $this->info("{$task}: {$n} tenant(s)".($failed > 0 ? ", {$failed} failed" : ''));
+        $this->info("{$task}: {$n} tenant(s)".($failed > 0 ? ", {$failed} failed" : '').($skipped > 0 ? ", {$skipped} suspended skipped" : ''));
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }

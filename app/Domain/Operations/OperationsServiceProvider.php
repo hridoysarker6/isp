@@ -12,6 +12,6 @@ final class OperationsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->commands([RunTenantTaskCommand::class, BackupTenantCommand::class, RestoreTenantCommand::class]);
+        $this->commands([RunTenantTaskCommand::class, BackupTenantCommand::class, RestoreTenantCommand::class, LiveCheckCommand::class]);
     }
 }

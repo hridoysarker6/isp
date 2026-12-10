@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import ContactQr from '@/components/ContactQr.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
 import { type BreadcrumbItem } from '@/types';
@@ -60,6 +61,7 @@ const kb = (b: number) => `${n(Math.max(1, Math.round(b / 1024)))} KB`;
                 <CardContent class="grid gap-2 text-sm md:grid-cols-2">
                     <div>{{ t('Phone') }}: {{ customer.phone }} <span v-if="customer.phone_alt">/ {{ customer.phone_alt }}</span></div>
                     <div>{{ t('Address') }}: {{ customer.address || '—' }} {{ customer.area }}</div>
+                    <div class="md:col-span-2"><ContactQr :url="route('customers.contact', { customer: id })" /></div>
                     <div>{{ t('Joined') }}: {{ customer.joined_at ? dateTime(customer.joined_at) : '—' }}</div>
                     <div>{{ t('Type') }}: {{ customer.customer_type }}</div>
                     <div class="flex flex-wrap items-center gap-1 md:col-span-2">

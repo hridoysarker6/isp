@@ -6,6 +6,7 @@ namespace App\Domain\Service;
 
 use App\Domain\Encryption\TenantCipher;
 use App\Domain\Permissions\PermissionException;
+use App\Domain\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -19,11 +20,25 @@ final class PayLinks
         private readonly DueAssessor $assessor,
         private readonly Tickets $tickets,
         private readonly TenantCipher $cipher,
+        private readonly TenantContext $context,
     ) {}
 
     public function url(string $connectionUuid): string
     {
-        return URL::signedRoute('pay.show', ['uuid' => $connectionUuid]);
+        // These links are written into SMS by scheduled jobs, where there is no request to take the host from.
+        $tenant = $this->context->current();
+        $domain = DB::connection('central')->table('tenant_domains')->where('tenant_id', $tenant->id)->orderByDesc('is_primary')->value('domain')
+            ?? $tenant->slug.'.'.config('tenancy.base_domain');
+        $app = (array) parse_url((string) config('app.url'));
+        $scheme = (string) ($app['scheme'] ?? 'https');
+        URL::forceScheme($scheme);
+        URL::forceRootUrl($scheme.'://'.$domain.(isset($app['port']) ? ':'.$app['port'] : ''));
+        try {
+            return URL::signedRoute('pay.show', ['uuid' => $connectionUuid]);
+        } finally {
+            URL::forceRootUrl(null);
+            URL::forceScheme(null);
+        }
     }
 
     public function claimUrl(string $connectionUuid): string

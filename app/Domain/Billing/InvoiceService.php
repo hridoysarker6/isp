@@ -281,7 +281,7 @@ final class InvoiceService
         $withVat = $this->settings->bool('billing.late_fee.vat');
         $db = DB::connection('tenant');
         $count = 0;
-        $candidates = $db->table('invoices')->whereIn('status', ['issued', 'partial'])->where('type', '!=', 'late_fee')
+        $candidates = $db->table('invoices')->whereIn('status', ['issued', 'partial'])->whereNotIn('type', ['late_fee', 'opening'])
             ->where('due_date', '<', $today->subDays($after)->toDateString())->orderBy('id')->get();
         foreach ($candidates as $inv) {
             $key = "latefee:{$inv->id}";

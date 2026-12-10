@@ -1,4 +1,4 @@
-# সম্পূর্ণ Task List (অবস্থা: ২০২৬-১২-০৬, Phase 1 কোড-সম্পূর্ণ; বাকি শুধু deployment-নির্ভর ও পিছিয়ে-রাখা আইটেম)
+# সম্পূর্ণ Task List (অবস্থা: ২০২৬-১২-০৮, Phase 1 কোড-সম্পূর্ণ; বাকি শুধু deployment-নির্ভর ও পিছিয়ে-রাখা আইটেম)
 
 চিহ্ন: [x] শেষ · [~] আংশিক · [ ] বাকি। বিস্তারিত বর্ণনা [02-roadmap.md](02-roadmap.md)-এ।
 
@@ -28,7 +28,11 @@
   - [ ] বাকি: central/রেজিস্ট্রেশন/হোম পাতা (সরাসরি বাংলা লেখা), কিছু ডেটা-লেবেল (যেমন টাকার অ্যাকাউন্টের নাম "Collector …") (SMS টেমপ্লেট একটি সংস্করণেই থাকবে, সিদ্ধান্ত হয়েছে)
   - [x] Platform admin (`admin.isp.test`): ড্যাশবোর্ড (ISP সংখ্যা, MRR, কাস্টমার ট্রেন্ড, মেয়াদ-শেষ তালিকা, সিস্টেম হেলথ), Plans পাতা (তৈরি/বদল), প্ল্যান বদল ও subscription বাতিল, Audit log পাতা
   - [x] Platform admin: সাইডবার, platform staff ব্যবস্থাপনা, নিজের পাসওয়ার্ড বদল, subscription পেমেন্টের ইতিহাস
-  - [ ] Platform admin বাকি: ISP-র suspend/terminate, ISP-ভিত্তিক ব্যবহার-সীমা সতর্কতা, চালান/ইনভয়েস ইতিহাস
+  - [x] Platform admin: ISP suspend/resume/terminate (২০২৬-১২-১০, `PlatformLifecycleTest`): `tenants.manage` (শুধু platform owner), কারণ বাধ্যতামূলক, audit; suspend হলে ISP-র সব ঠিকানা 403, পেমেন্ট/extend/রাতের sweep নিজে খুলে দেয় না; resume হলে subscription অনুযায়ী অবস্থা; terminate শুধু suspended থেকে ও ISP-র short name টাইপ করে, subscription বাতিল, ডেটা retention-এর জন্য থাকে
+  - [x] ব্যবহার-সীমা সতর্কতা: দৈনিক snapshot-এ staff, router, এই মাসের SMS, active customer; `/usage` পাতায় ৮০%+ ISP, ISP-র পাতায় মিটার; customer allowance পেরোলে "extra charge" (আটকায় না)। `UsageAlertsTest`। শুধু staff সীমা বাস্তবে আটকায়; router/SMS সীমা শুধু সতর্কতা
+  - [x] ISP-র পেমেন্ট/চালান ইতিহাস: `/payments` (ISP, পদ্ধতি, তারিখ ফিল্টার, মোট), প্রতিটার নম্বরসহ প্রিন্টযোগ্য রসিদ `SP-000123`, CSV (formula-সুরক্ষিত, audit-এ লেখা)। `PlatformPaymentHistoryTest`। বাকি: রসিদ PDF/ইমেইল, ISP-কে পাঠানো
+  - [x] suspended ISP-র background কাজ: SMS, router/session/reconcile, service sweep, gateway reconcile বন্ধ (`TenantTasks::PAUSED_WHEN_SUSPENDED`); ISP-র নিজের housekeeping (ledger check, prune, billing, approvals) ও backup চলে; event outbox pending থাকে, resume-এ আপনিই যায়। আগে থেকে queue-তে থাকা task skip হয়। `SuspendedTenantJobsTest`। বাকি: আগে থেকে queue-তে থাকা `ConsumeEventJob` শেষ হয়ে যায়
+  - [x] retention শেষে ডেটা মোছা (`TenantPurge`, `TenantPurgeTest`): বন্ধ (terminated) ISP-র ডেটা ন্যূনতম ৩৬৫ দিন (`tenancy.retention_days`, এর নিচে নামে না) রাখা হয়; তারপর শুধু platform owner, ISP-র পাতায়, short name টাইপ করে মুছতে পারে — database, DB user, data key, domain, ফাইল ও backup folder। কখনো স্বয়ংক্রিয় নয়; `tenants:purge-due` শুধু তালিকা দেখায়। আমাদের নিজের রেকর্ড (ISP-র সারি, subscription, পেমেন্ট, audit) থাকে। **অপরিবর্তনীয়; হিসাব-সংরক্ষণের আইনি মেয়াদ (৩৬৫ দিনের বেশি লাগতে পারে) আইনজীবীর sign-off বাকি**
 - [~] Observability: structured JSON log + correlation_id + `/health` হয়েছে। **বাকি (deployment):** error tracking (Sentry), Horizon (শুধু Linux), মেট্রিক ড্যাশবোর্ড
 - [x] Per-tenant backup/restore (ডেটা-key সহ, checksum, অন্য ISP-র ব্যাকআপ প্রত্যাখ্যান)
 - [x] Tenant-প্রতি queue concurrency সীমা, scheduler fan-out `tenants:run`
@@ -78,7 +82,7 @@
 - [x] SMS সিস্টেম (gateway interface, বাংলা টেমপ্লেট, outbox, ক্রেডিট; আসল gateway অ্যাডাপ্টার নেই, ডিফল্ট NullGateway; ক্রেডিট tenant-লোকাল, central বিক্রি পরে)
 - [x] Billing conversion, reminder সময়সূচি (conversion সার্ভিস + টেস্ট, UI নেই)
 - [x] বিলিং/পেমেন্ট UI (ইনভয়েস, পেমেন্ট, unmatched, SMS, রিপোর্ট)
-- [x] Income/Statement রিপোর্ট (Expense রিপোর্ট বাকি: expenses মডিউল এখনো নেই)
+- [x] Income/Statement রিপোর্ট ও Expense রিপোর্ট (expenses মডিউল ২০২৬-১২-১০ হয়েছে)
 
 ## Phase 5: Service Automation
 - [x] `connection_holds`, ServiceStateResolver, reevaluate
@@ -135,12 +139,68 @@
   - [x] `/admin/approvals`: সীমার বাইরের **refund** ও **promise-to-pay** অনুরোধ হয়ে জমা হয়; যার সীমা বেশি তিনি কারণ লিখে অনুমোদন দিলে কাজটা তখনই হয় (refund-এ step-up), না করতে বা নিজের অনুরোধ ফিরিয়ে নিতে পারে। Test: `ApprovalDeskTest`
   - [x] রোল পাতায় সীমা (ফেরত ৳, promise দিন, ছাড় %, backdate দিন) বদলানো যায়, system রোলেরও
   - [ ] বাকি: অন্য কাজ (ছাড়, reversal, write-off, `abuse_legal`, bulk SMS) approval-এ যুক্ত করা, অনুমোদনকারীকে নোটিফিকেশন, access-review রিপোর্ট
-- [ ] Migration cutover টুল ও rollback
+- [~] Migration cutover টুল ও rollback — হয়েছে: `/admin/cutover` পাতা (parity রিপোর্ট: সংখ্যা, বকেয়া, প্যাকেজ-ভিত্তিক, বিলিং-অমিল তালিকা ও CSV; go/no-go তালিকা; আর্থিক cutover: opening balance invoice ও wallet, live; reversal-ভিত্তিক rollback)। বাকি: delta sync, router wave ম্যানেজার ও reactivation তালিকা, router snapshot rollback, MikroTik read-only discovery (২০২৬-১২-০৯)
 - [ ] অনবোর্ডিং, demo tenant (ভিডিও পরে, সিদ্ধান্ত হয়েছে)
 - [ ] পাইলট #১ ও #২
 
+## ব্যবহারকারী-চাওয়া ফিচার (২০২৬-১২-০৮)
+লক্ষ্য: ISP-র owner ও স্টাফ যেন সহজে সব কাজ করতে পারে, ছোট ছোট সমস্যারও সমাধান থাকে। প্রতিটি আইটেমে লক্ষ্য-phase লেখা।
+
+- [~] **Ticket ও Technician (লাইনের সমস্যা)** — P6/7a (এখনকার ন্যূনতম Ticket-এর ওপর)
+  - [~] লাইনে সমস্যা হলে ticket: স্টাফ, কাস্টমার পোর্টাল/"বিল দিন" পেজ, পরে WhatsApp থেকে; কাস্টমার ও zone নিজে থেকে যুক্ত হবে — স্টাফ ও "পেমেন্ট করেছি" থেকে হয়; zone কাস্টমার থেকে নিজে আসে। বাকি: WhatsApp
+  - [x] ticket-এর কারণ (reason) বাধ্যতামূলক: ফাইবার কাটা, ONU/রাউটার, বিদ্যুৎ, স্লো স্পিড, বিল, অন্যান্য (ISP তালিকা বদলাতে পারবে)
+  - [x] technician-এর zone ঠিক করা; ticket technician-কে assign (একই zone-এর technician আগে প্রস্তাব)
+  - [x] technician ভিউ: কে কোন zone-এ, কার হাতে কয়টা খোলা ticket (load), আজ কয়টা শেষ; বেশি load হলে লাল ব্যাজ
+  - [~] technician মোবাইল-web: নিজের ticket, অবস্থা বদল, ছবি/নোট (মৌলিক Technician অ্যাপের সাথে এক) — `/technician` পাতা (শুধু নিজের ticket, শুরু, নোট, বন্ধ) হয়েছে, technician লগইনে সরাসরি এখানে আসে। বাকি: ছবি সংযুক্তি; test লেখা ও চালানো হয়নি (২০২৬-১২-০৯)
+- [ ] **Ticket বিশ্লেষণ (owner-এর জন্য)** — 7a
+  - [ ] কোন সময়/দিন/মাসে বেশি সমস্যা (ঘণ্টা × বার heatmap)
+  - [ ] কোন এলাকা/zone-এ বেশি লাইন খারাপ (zone-ভিত্তিক বার চার্ট, কারণ অনুযায়ী ভাগ)
+  - [ ] গড় সমাধানের সময়, বারবার সমস্যা হওয়া কাস্টমার
+- [x] **কাস্টমার প্যানেল আরও বিস্তারিত** — P6
+  - [x] সারাংশ কার্ড: মোট, active, expired, আজ/৩ দিন/৭ দিনে expire হবে, suspended, এই মাসে নতুন
+  - [x] কার্ডে ক্লিক করলে সেই ফিল্টারের তালিকা
+  - [~] এলাকা/zone ভিত্তিক ফিল্টার (zone ও প্যাকেজ হয়েছে; branch → POP ধাপ বাকি), অবস্থা ও প্যাকেজের সাথে একসাথে
+- [x] **কর্মচারী বেতন ব্যবস্থাপনা** — 7b (২০২৬-১২-১০ হয়েছে, `PayrollTest`; `/admin/payroll`)
+  - [x] কর্মচারী (staff login-এর সাথে যুক্ত করা যায় বা আলাদা কেউ), মূল বেতন, ভাতা/কাটা, অগ্রিম (মাসিক কিস্তিতে কাটে)
+  - [x] মাসিক বেতন শিট (খসড়া → লাইন ধরে বোনাস/জরিমানা/অগ্রিম-কাটা বদল → একবারে পরিশোধ, এক journal), কোন `money_account` থেকে, ledger-এ খরচ পোস্টিং, payslip, CSV; লাভ-ক্ষতিতে বেতন যুক্ত
+  - [ ] বাকি: কোন অ্যাকাউন্টে যথেষ্ট ব্যালেন্স যাচাই, উপস্থিতি/ছুটি থেকে বেতন কাটা, owner-অনুমোদনের আলাদা ধাপ (এখন accountant নিজেই পরিশোধ করতে পারে)
+- [x] **খরচ ব্যবস্থাপনা (Expense)** — 7b (২০২৬-১২-১০ হয়েছে, `ExpenseTest`)
+  - [x] খরচের ক্যাটাগরি (bandwidth, বিদ্যুৎ, ভাড়া, বেতন, মেরামত…; owner নতুন যোগ/বন্ধ করতে পারে), কোন অ্যাকাউন্ট থেকে, রসিদের ছবি/PDF, ledger পোস্টিং (Dr OPERATING_EXPENSE / Cr টাকার অ্যাকাউন্ট)
+  - [x] অনুমোদন: role-limit (`expenses.approve`) এর মধ্যে হলে সাথে সাথে পোস্ট, বেশি হলে pending → অনুমোদন/বাতিল; অনুমোদিত খরচ ভুল হলে reversal দিয়ে উল্টানো (`/admin/expenses`)
+  - [x] Expense রিপোর্ট ও লাভ-ক্ষতি (আয় − ছাড়/write-off − কমিশন/gateway ফি − চলতি খরচ), ধরন ও মাস অনুযায়ী গ্রাফ, CSV
+- [x] **বিনিয়োগ (Investment/Capex) ম্যাপিং** — 7b (`/admin/investments`, `InvestmentTest`)
+  - [x] রাউটার, OLT, সুইচ, ফাইবার, ONU, পাওয়ার, যন্ত্রপাতি, গাড়ি কেনা = বিনিয়োগ (ledger-এ `FIXED_ASSETS`, লাভ-ক্ষতিতে যায় না); তারিখ, মোট দাম, পরিমাণ, zone/POP/router, সরবরাহকারী; অনুমোদন expense-এর মতো (role-limit, pending, reject, reversal দিয়ে বাতিল)
+  - [x] মোট বিনিয়োগ, ধরন অনুযায়ী, zone-ভিত্তিক বিনিয়োগ বনাম প্রথম কেনার পর থেকে আদায় (% উঠে এসেছে)
+  - [ ] বাকি: অবচয় (depreciation), Inventory-র সাথে যুক্ত করা, বিক্রি/বাতিল সম্পদ
+- [x] **ল্যান্ডিং পেজে BDIX/লোকাল সার্ভার লিংক** — P6 (২০২৬-১২-০৮ হয়েছে, `WebsiteTest`)
+  - [x] `/admin/website`-এ লিংক তালিকা: নাম, URL (শুধু http/https), ধরন (Live TV, Movie, FTP, Torrent, গেম, অন্যান্য), সর্বোচ্চ ২৪টা; ক্রম = তালিকার ক্রম
+  - [x] পাবলিক সাইটে ধরন অনুযায়ী কার্ড সেকশন
+- [~] **ল্যান্ডিং পেজ নতুন ডিজাইন** (২০২৬-১২-০৮, Carnival-এর মতো সাইট দেখে): হালকা hero, বড় কল বোতাম, "আমি চাই…" বোতাম (নতুন সংযোগ, বিল দেওয়া, লাইনের সমস্যা, এলাকা), "সবচেয়ে জনপ্রিয়" প্যাকেজ, বাসা/ব্যবসা ট্যাব, কোন গতি কীসের জন্য, এলাকার তালিকা, পুরনো গ্রাহকের ঘর, FAQ, মোবাইলে মেনু ও নিচে কল/WhatsApp বার। **বাকি:** ব্রাউজারে চোখে দেখে যাচাই (light/dark, bn/en, মোবাইল)
+- [x] **কাস্টমার QR কোড (স্টাফ → কাস্টমার, সিদ্ধান্ত ২০২৬-১২-০৮)** — P6 (ছোট কাজ)
+  - [x] কাস্টমার ডিটেইল পেজে (ও technician-এর ticket পাতায়) QR; স্টাফ/technician ফোনে স্ক্যান করলে কাস্টমারের নম্বরে WhatsApp মেসেজ (`wa.me/<নম্বর>`) বা কল (`tel:`) খোলে
+  - [x] নম্বর কাস্টমার প্রোফাইল থেকে (প্রাথমিক বা WhatsApp নম্বর); নম্বর দেখার অনুমতি না থাকলে QR দেখাবে না (field masking মানবে)
+- [ ] **সব মডিউলে রিপোর্ট ও গ্রাফ** — চলমান নিয়ম
+  - [ ] প্রতিটি মডিউলের (কাস্টমার, বিলিং, পেমেন্ট, ticket, technician, খরচ, বেতন, বিনিয়োগ, রিসেলার, কালেক্টর) একটি রিপোর্ট পাতা: তারিখ ও zone ফিল্টার, গ্রাফ, CSV এক্সপোর্ট
+  - [ ] Owner ড্যাশবোর্ড: আয় বনাম খরচ, কাস্টমার বৃদ্ধি, ticket ট্রেন্ড
+- [ ] **সহজ ব্যবহার (নীতি, সব phase)**: প্রতিটি নতুন পাতা [05-ui-design.md](05-ui-design.md)-এর ১২টি usability নিয়ম ও timed task test মানবে; owner-এর রোজকার কাজ ৩ ক্লিকের মধ্যে
+
 ## Phase 7a / 7b / 8 / 9
 - [~] 7a: অনলাইন gateway (SSLCommerz ও bKash checkout+webhook হয়েছে; Nagad checkout, refund, settlement মিলানো বাকি) (সিদ্ধান্ত: প্রতি ISP নিজের merchant অ্যাকাউন্ট ও credential বসাবে, encrypted; সরাসরি ISP-র অ্যাকাউন্টে টাকা; SSLCommerz, bKash, Nagad একই adapter কাঠামোয়; webhook প্রতি ISP-র আলাদা, test payment দিয়ে যাচাই), Customer Portal/PWA, পূর্ণ Ticket/SLA, রিয়েলটাইম ড্যাশবোর্ড, outage ডিটেক্টর, BTRC/IP-log কমপ্লায়েন্স, রিপোর্ট/এক্সপোর্ট
-- [ ] 7b: Inventory, সরল Accounting/HR, OLT/ONU (SNMP), Network Diagram, Hotspot, multi-vendor NAS/RADIUS; parity ≥ ৯০%
+- [~] 7b: parity ≥ ৯০%
+  - [x] সরল Accounting/HR (খরচ, বেতন, বিনিয়োগ)
+  - [x] Inventory (`/admin/inventory`, `InventoryTest`): মাল আনা, কর্মীকে দেওয়া, কাস্টমারের কাছে লাগানো, ফেরত, নষ্ট/হারানো, স্টক গুনে ঠিক করা; ONU/রাউটার সিরিয়াল ধরে; technician শুধু নিজের স্টক দেখে ও ব্যবহার করে; কম স্টকের সতর্কতা। বাকি: ক্রয়মূল্য ledger-এ যোগ, Investment-এর সাথে সংযোগ, technician app থেকে ব্যবহার
+  - [ ] OLT/ONU (SNMP read-only, ১–২ vendor)
+  - [ ] Network Diagram
+  - [ ] Hotspot/voucher
+  - [ ] multi-vendor NAS/RADIUS
+  - [ ] Discount ওয়ার্কফ্লো, Business Target রিপোর্ট
 - [ ] 8: রেফারেল/loyalty, analytics, WhatsApp বট, auto service credit, webhook/Public API, white-label/custom domain, partner প্রোগ্রাম
 - [ ] 9: পেন-টেস্ট, লোড টেস্ট, ১২ মাস regression, failure drill, backup/restore ড্রিল, রানবুক, আইনি নীতি, SaaS প্রাইসিং, GA গেট
+
+## Live-test প্রস্তুতি (২০২৬-১২-০৭; **কোনো automated test চালানো/লেখা হয়নি**)
+- [x] Public ISP ওয়েবসাইট (`/`) ও `/admin/website`
+- [x] আসল SMS পাঠানো: যেকোনো HTTP API (`/admin/sms`, প্রতি ISP, encrypted, test SMS পাশ করলে চালু)
+- [x] Shadow ↔ Live বোতাম (Settings), password পুনঃযাচাই box (gateway/SMS/router পাতা)
+- [x] Scheduler থেকে যাওয়া SMS-এর "বিল দিন" link ISP-র নিজের domain-এ
+- [x] Key rotation-এ সব encrypted column; `php artisan live:check`; [18-live-deploy.md](18-live-deploy.md)
+- [x] উপরেরগুলোর automated test (`LiveReadinessTest` ৯টি, `TicketDeskTest` ৮টি; পুরো suite ৩৪৫টি পাস, ২০২৬-১২-০৯)

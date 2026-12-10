@@ -42,6 +42,17 @@ class WebsiteController extends Controller
             'facebook' => ['nullable', 'url:http,https', 'max:200'],
             'hidden_packages' => ['present', 'array'],
             'hidden_packages.*' => ['integer'],
+            'featured_package' => ['nullable', 'integer'],
+            'areas' => ['sometimes', 'array', 'max:60'],
+            'areas.*' => ['nullable', 'string', 'max:60'],
+            'local_links' => ['sometimes', 'array', 'max:24'],
+            'local_links.*.title' => ['nullable', 'string', 'max:60'],
+            // only web addresses: a javascript: or file: link must not reach visitors
+            'local_links.*.url' => ['nullable', 'url:http,https', 'max:200'],
+            'local_links.*.kind' => ['required', Rule::in(SiteProfile::LINK_KINDS)],
+            'faqs' => ['sometimes', 'array', 'max:12'],
+            'faqs.*.question' => ['nullable', 'string', 'max:150'],
+            'faqs.*.answer' => ['nullable', 'string', 'max:600'],
         ]);
         $actor = $this->actor($request);
         $this->site->save($actor, $d);

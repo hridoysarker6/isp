@@ -4,7 +4,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGroup } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Activity, BarChart3, ClipboardCheck, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Globe, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users } from 'lucide-vue-next';
+import { Activity, BarChart3, ClipboardCheck, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Globe, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users , Rocket, Receipt, Banknote, HardDrive } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 // Modules appear here as they are built; every item must point at a real page.
@@ -22,6 +22,9 @@ const groups: NavGroup[] = [
             { title: 'Unmatched payments', href: '/admin/unmatched', icon: Inbox, permission: 'unmatched.view' },
             { title: 'SMS', href: '/admin/sms', icon: MessageSquare, permission: 'sms.logs.view' },
             { title: 'Resellers', href: '/admin/resellers', icon: Handshake, permission: 'resellers.view' },
+            { title: 'Expenses', href: '/admin/expenses', icon: Receipt, permission: 'expenses.create' },
+            { title: 'Payroll', href: '/admin/payroll', icon: Banknote, permission: 'hr.salary.view' },
+            { title: 'Investments', href: '/admin/investments', icon: HardDrive, permission: 'expenses.create' },
             { title: 'Reports', href: '/admin/reports', icon: BarChart3, permission: 'reports.financial' },
         ],
     },
@@ -30,6 +33,7 @@ const groups: NavGroup[] = [
         items: [
             { title: 'Service automation', href: '/admin/service', icon: Activity, permission: 'service.hold.manual' },
             { title: 'Tickets', href: '/admin/tickets', icon: LifeBuoy, permission: 'tickets.view' },
+            { title: 'Inventory', href: '/admin/inventory', icon: Package, permission: 'inventory.view' },
         ],
     },
     {
@@ -37,6 +41,7 @@ const groups: NavGroup[] = [
         items: [
             { title: 'Branches & areas', href: '/admin/org', icon: Building2, permission: 'org.manage' },
             { title: 'Import customers', href: '/admin/imports', icon: FileUp, permission: 'migration.run' },
+            { title: 'Go-live', href: '/admin/cutover', icon: Rocket, permission: 'migration.run' },
             { title: 'Packages', href: '/admin/packages', icon: Package, permission: 'packages.view' },
             { title: 'Staff', href: '/admin/users', icon: Users, permission: 'users.manage' },
             { title: 'Collectors', href: '/admin/collectors', icon: Wallet, permission: 'collectors.manage' },

@@ -9,7 +9,9 @@ use App\Domain\Core\Customers;
 use App\Domain\Core\OrgStructure;
 use App\Domain\Core\Packages;
 use App\Domain\Permissions\AccessDenied;
+use App\Http\Controllers\Concerns\RespondsWithContact;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,6 +20,8 @@ use Inertia\Response;
 
 class CustomerController extends Controller
 {
+    use RespondsWithContact;
+
     public function __construct(
         private readonly Customers $customers,
         private readonly OrgStructure $org,
@@ -34,12 +38,16 @@ class CustomerController extends Controller
             $request->string('status')->toString() ?: null,
             25,
             $request->integer('after') ?: null,
+            $request->integer('zone') ?: null,
+            $request->integer('package') ?: null,
+            $request->string('card')->toString() ?: null,
         );
 
         return Inertia::render('customers/Index', [
             'customers' => $result['data'],
             'next' => $result['next_cursor'],
-            'filters' => ['q' => $request->string('q')->toString(), 'status' => $request->string('status')->toString()],
+            'filters' => ['q' => $request->string('q')->toString(), 'status' => $request->string('status')->toString(), 'zone' => $request->integer('zone'), 'package' => $request->integer('package'), 'card' => $request->string('card')->toString()],
+            'summary' => $this->customers->summary($actor),
             'tree' => $this->org->tree($actor),
             'packages' => collect($this->packages->list($actor))->where('is_active', true)->values()->all(),
         ]);
@@ -83,6 +91,11 @@ class CustomerController extends Controller
         }
 
         return Inertia::render('customers/Show', ['customer' => $data]);
+    }
+
+    public function contact(Request $request, int $customer): JsonResponse
+    {
+        return $this->contactJson(fn (): array => $this->customers->contactLinks($this->actor($request), $customer));
     }
 
     public function status(Request $request, int $customer): RedirectResponse

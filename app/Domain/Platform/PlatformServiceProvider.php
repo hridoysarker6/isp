@@ -12,7 +12,7 @@ final class PlatformServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->commands([CreatePlatformUserCommand::class]);
+        $this->commands([CreatePlatformUserCommand::class, PurgeDueCommand::class]);
     }
 
     public function boot(): void

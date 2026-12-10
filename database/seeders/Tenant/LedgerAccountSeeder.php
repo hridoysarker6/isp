@@ -35,6 +35,10 @@ final class LedgerAccountSeeder extends Seeder
         'WRITE_OFF_EXPENSE' => ['Write-off expense', 'expense', null],
         'GATEWAY_FEE_EXPENSE' => ['Gateway fee expense', 'expense', null],
         'OPENING_BALANCE_EQUITY' => ['Opening balance equity', 'equity', null],
+        'OPERATING_EXPENSE' => ['Operating expense', 'expense', null],
+        'SALARY_EXPENSE' => ['Salary expense', 'expense', null],
+        'EMPLOYEE_ADVANCE' => ['Employee advances', 'asset', null],
+        'FIXED_ASSETS' => ['Network equipment & fixed assets', 'asset', null],
     ];
 
     public function run(): void

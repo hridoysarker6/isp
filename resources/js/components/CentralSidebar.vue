@@ -4,7 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGroup, SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { Building2, ChevronsUpDown, CreditCard, Inbox, KeyRound, LayoutGrid, LogOut, Package, ScrollText, ShieldCheck, Users } from 'lucide-vue-next';
+import { Building2, ChevronsUpDown, CreditCard, Gauge, Inbox, KeyRound, LayoutGrid, LogOut, Package, Receipt, ScrollText, ShieldCheck, Users } from 'lucide-vue-next';
 
 const page = usePage<SharedData>();
 
@@ -22,6 +22,8 @@ const groups: NavGroup[] = [
         label: 'Subscriptions',
         items: [
             { title: 'Subscriptions', href: '/subscriptions', icon: CreditCard, permission: 'tenants.view' },
+            { title: 'Payments', href: '/payments', icon: Receipt, permission: 'tenants.view' },
+            { title: 'Usage alerts', href: '/usage', icon: Gauge, permission: 'tenants.view' },
             { title: 'Plans', href: '/plans', icon: Package, permission: 'saas.manage' },
         ],
     },
