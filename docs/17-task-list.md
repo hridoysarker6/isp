@@ -189,11 +189,13 @@
 - [~] 7b: parity ≥ ৯০%
   - [x] সরল Accounting/HR (খরচ, বেতন, বিনিয়োগ)
   - [x] Inventory (`/admin/inventory`, `InventoryTest`): মাল আনা, কর্মীকে দেওয়া, কাস্টমারের কাছে লাগানো, ফেরত, নষ্ট/হারানো, স্টক গুনে ঠিক করা; ONU/রাউটার সিরিয়াল ধরে; technician শুধু নিজের স্টক দেখে ও ব্যবহার করে; কম স্টকের সতর্কতা। বাকি: ক্রয়মূল্য ledger-এ যোগ, Investment-এর সাথে সংযোগ, technician app থেকে ব্যবহার
-  - [ ] OLT/ONU (SNMP read-only, ১–২ vendor)
-  - [ ] Network Diagram
-  - [ ] Hotspot/voucher
+  - [x] OLT/ONU (SNMP read-only) (`/admin/olts`, `OltTest`): OLT যোগ (community encrypted), ONU অবস্থা/Rx power/দুর্বল সিগন্যাল প্রতি ৫ মিনিটে (`network.olt`), `OnuOffline/OnuRecovered/OnuWeakSignal` event একবারই, inventory-র সিরিয়ালের সাথে মিলিয়ে কাস্টমার দেখানো। OLT সাড়া না দিলে ONU-র অবস্থা বদলায় না
+    - [ ] বাকি: **কোনো আসল OLT-র সাথে চালানো হয়নি**: SNMP কোড শুধু test-এ যাচাই; vendor-ভিত্তিক তৈরি OID প্রোফাইল (VSOL/BDCOM/C-Data/Huawei) pilot OLT-র MIB দেখে যোগ; ONU authorize/ম্যানেজমেন্ট; ticket স্বয়ংক্রিয় খোলা; ড্যাশবোর্ড কার্ড; অনেক OLT-তে SNMP v3
+  - [x] Network Diagram — POP → router ও OLT → ONU গাছ, অফলাইন ONU-তে কোন কাস্টমার কাটা (শুধু দেখা)। বাকি: ম্যাপ/টানা লাইন, হাতে আঁকা নোড (`network.diagram.edit`), splitter/fiber, ব্রাউজারে দেখা
+  - [x] Hotspot/voucher (`/admin/vouchers`, `VoucherTest`): প্ল্যান (সময়/ডেটা/router profile), কোডের ব্যাচ, বিক্রি (টাকা ledger-এ, কোড router-এ যায় বিক্রির সময়), বাতিল (টাকা ফেরত-entry + router থেকে সরানো)। বাকি: আসল MikroTik hotspot-এ চালানো, reseller-কে পাইকারি voucher, VAT, মেয়াদ পেরোনো user router থেকে ঝাড়া, ছাপার layout/PDF, কাস্টমার-নিজে-কেনা (bKash)
   - [ ] multi-vendor NAS/RADIUS
-  - [ ] Discount ওয়ার্কফ্লো, Business Target রিপোর্ট
+  - [x] Discount ওয়ার্কফ্লো (`/admin/discounts`, `DiscountWorkflowTest`): সীমার মধ্যে সাথে সাথে, ওপরে হলে Approvals-এ; অনুমোদনকারীর নামে দেওয়া; fixed টাকা দামের শতাংশে মেপে সীমা যাচাই (আগে ফাঁক ছিল), শতাংশ উপরে round। বাকি: প্যাকেজ/প্রচার ছাড় অনুমোদন, collector.can_give_discount, ছাড়ের রিপোর্ট
+  - [x] Business Target রিপোর্ট (আসল আদায়, গতি/status, মাস-শেষের অনুমান, গত ৬ মাসের ইতিহাস) — বাকি: ব্রাঞ্চ-ভিত্তিক ইতিহাস, পুরনো মাসের "সক্রিয় গ্রাহক" সঠিক snapshot, CSV export
 - [ ] 8: রেফারেল/loyalty, analytics, WhatsApp বট, auto service credit, webhook/Public API, white-label/custom domain, partner প্রোগ্রাম
 - [ ] 9: পেন-টেস্ট, লোড টেস্ট, ১২ মাস regression, failure drill, backup/restore ড্রিল, রানবুক, আইনি নীতি, SaaS প্রাইসিং, GA গেট
 

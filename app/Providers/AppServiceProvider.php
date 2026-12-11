@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Domain\Network\Drivers\MikroTikDriver;
 use App\Domain\Network\NetworkDriver;
+use App\Domain\Network\Snmp\SnmpClient;
+use App\Domain\Network\Snmp\UdpSnmpClient;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Psr\Clock\ClockInterface;
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(NetworkDriver::class, MikroTikDriver::class);
+        $this->app->singleton(SnmpClient::class, UdpSnmpClient::class);
         $this->app->singleton(ClockInterface::class, fn (): ClockInterface => new NativeClock('UTC'));
     }
 

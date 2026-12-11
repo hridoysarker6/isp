@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Core;
 
+use App\Domain\Billing\BusinessClock;
 use App\Domain\Permissions\AuditLogger;
 use App\Domain\Permissions\Authorizer;
 use App\Domain\Permissions\PermissionException;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
@@ -46,37 +48,118 @@ final class TargetsAndDiscounts
     }
 
     /**
-     * Targets of one month with how far the ISP has come. Collection stays 0 until payments exist (Phase 4).
+     * Targets of one month with how far the ISP has come, whether that is on pace, and what the month will end at.
      *
      * @return array<int, array<string, mixed>>
      */
     public function progress(int $actorId, string $period): array
     {
         $this->authorizer->ensure($actorId, 'targets.set', readOnly: true);
+        $this->assertPeriod($period);
+        $db = DB::connection('tenant');
+        $branches = $db->table('branches')->pluck('name', 'id')->all();
+
+        return $db->table('business_targets')->where('period', $period)->orderBy('branch_id')->orderBy('metric')->get()->map(function ($t) use ($branches, $period): array {
+            $branchId = (int) $t->branch_id;
+            $target = (int) $t->target_value;
+            $actual = $this->actual((string) $t->metric, $branchId, $period);
+
+            return [
+                'branch' => $branchId === 0 ? null : ($branches[$branchId] ?? '#'.$branchId), 'branch_id' => $branchId,
+                'metric' => (string) $t->metric, 'target' => $target, 'actual' => $actual,
+            ] + $this->pace($period, $target, $actual);
+        })->values()->all();
+    }
+
+    /**
+     * The last few months for the whole ISP, newest first: each target with what was reached.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function history(int $actorId, string $endPeriod, int $months = 6): array
+    {
+        $this->authorizer->ensure($actorId, 'targets.set', readOnly: true);
+        $this->assertPeriod($endPeriod);
+        $months = max(1, min(24, $months));
+        $db = DB::connection('tenant');
+        $out = [];
+        for ($i = 0; $i < $months; $i++) {
+            $period = date('Y-m', (int) strtotime($endPeriod.'-01 -'.$i.' month'));
+            $rows = [];
+            foreach ($db->table('business_targets')->where('period', $period)->where('branch_id', 0)->orderBy('metric')->get() as $t) {
+                $target = (int) $t->target_value;
+                $actual = $this->actual((string) $t->metric, 0, $period);
+                $rows[] = ['metric' => (string) $t->metric, 'target' => $target, 'actual' => $actual] + $this->pace($period, $target, $actual);
+            }
+            $out[] = ['period' => $period, 'rows' => $rows];
+        }
+
+        return $out;
+    }
+
+    private function assertPeriod(string $period): void
+    {
         if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) !== 1) {
             throw new PermissionException('Period must look like 2026-12.');
         }
+    }
+
+    /** What really happened in the month: customers joined, customers active now, or money collected (net of refunds). */
+    private function actual(string $metric, int $branchId, string $period): int
+    {
         $db = DB::connection('tenant');
         $from = $period.'-01';
         $to = date('Y-m-d', (int) strtotime($from.' +1 month'));
-        $branches = $db->table('branches')->pluck('name', 'id')->all();
 
-        return $db->table('business_targets')->where('period', $period)->orderBy('branch_id')->orderBy('metric')->get()->map(function ($t) use ($db, $from, $to, $branches): array {
-            $q = $db->table('customers');
-            if ((int) $t->branch_id !== 0) {
-                $q->where('branch_id', $t->branch_id);
+        if ($metric === 'collection_minor') {
+            $q = $db->table('payments')->where('status', 'completed')->where('business_date', '>=', $from)->where('business_date', '<', $to);
+            if ($branchId !== 0) {
+                $q->whereIn('customer_id', $db->table('customers')->where('branch_id', $branchId)->select('id'));
             }
-            $actual = match ($t->metric) {
-                'new_customers' => (int) $q->where('joined_at', '>=', $from)->where('joined_at', '<', $to)->count(),
-                'active_customers' => (int) $q->where('status', 'active')->count(),
-                default => 0,
-            };
 
-            return [
-                'branch' => (int) $t->branch_id === 0 ? null : ($branches[$t->branch_id] ?? '#'.$t->branch_id), 'branch_id' => (int) $t->branch_id,
-                'metric' => (string) $t->metric, 'target' => (int) $t->target_value, 'actual' => $actual,
-            ];
-        })->values()->all();
+            return max(0, (int) $q->sum('amount_minor') - (int) (clone $q)->sum('refunded_minor'));
+        }
+
+        $q = $db->table('customers');
+        if ($branchId !== 0) {
+            $q->where('branch_id', $branchId);
+        }
+
+        return match ($metric) {
+            'new_customers' => (int) $q->where('joined_at', '>=', $from)->where('joined_at', '<', $to)->count(),
+            'active_customers' => (int) $q->where('status', 'active')->where('joined_at', '<', $to)->count(),
+            default => 0,
+        };
+    }
+
+    /**
+     * Pace of a month: how much should be done by today, where the month will end at this speed, and a plain status.
+     *
+     * @return array{percent: int, expected: int, projected: int, status: string, days_left: int}
+     */
+    private function pace(string $period, int $target, int $actual): array
+    {
+        $today = CarbonImmutable::instance($this->clock->now())->setTimezone(BusinessClock::TIMEZONE)->startOfDay();
+        $first = CarbonImmutable::createFromFormat('!Y-m', $period, BusinessClock::TIMEZONE) ?: $today;
+        $days = $first->daysInMonth;
+        $elapsed = $today < $first ? 0 : ($today >= $first->addMonth() ? $days : (int) $first->diffInDays($today) + 1);
+        $expected = intdiv($target * $elapsed, $days);
+        $projected = $elapsed === 0 ? 0 : intdiv($actual * $days, $elapsed);
+        $ended = $elapsed === $days && $today >= $first->addMonth();
+
+        $status = match (true) {
+            $target > 0 && $actual >= $target => 'achieved',
+            $elapsed === 0 => 'upcoming',
+            $ended => 'missed',
+            $actual >= $expected => 'on_track',
+            default => 'behind',
+        };
+
+        return [
+            'percent' => $target > 0 ? (int) min(100, intdiv($actual * 100, $target)) : 0,
+            'expected' => $expected, 'projected' => $projected, 'status' => $status,
+            'days_left' => max(0, $days - $elapsed),
+        ];
     }
 
     public function createPlan(int $actorId, string $code, string $name, string $type, int $value, ?int $months, bool $needsApproval): int

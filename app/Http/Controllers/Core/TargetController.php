@@ -25,6 +25,7 @@ class TargetController extends Controller
         return Inertia::render('admin/Targets', [
             'period' => $period,
             'targets' => $this->targets->progress($actor, $period),
+            'history' => $this->targets->history($actor, $period),
             'plans' => $this->targets->plans($actor),
             'branches' => array_map(fn (array $b): array => ['id' => $b['id'], 'name' => $b['name']], $this->org->tree($actor)),
             'metrics' => TargetsAndDiscounts::METRICS,

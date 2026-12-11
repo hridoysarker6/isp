@@ -4,7 +4,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGroup } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Activity, BarChart3, ClipboardCheck, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Globe, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users , Rocket, Receipt, Banknote, HardDrive } from 'lucide-vue-next';
+import { Activity, BarChart3, ClipboardCheck, CreditCard, Handshake, LifeBuoy, Building2, Contact, FileText, FileUp, Globe, Inbox, KeyRound, MessageSquare, Wallet, Smartphone, LayoutGrid, Package, Router, Fingerprint, Palette, ScrollText, Settings, ShieldCheck, Target, UserRound, Users , Rocket, Receipt, Banknote, HardDrive, Radio, Network, Ticket, BadgePercent } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 // Modules appear here as they are built; every item must point at a real page.
@@ -33,6 +33,10 @@ const groups: NavGroup[] = [
         items: [
             { title: 'Service automation', href: '/admin/service', icon: Activity, permission: 'service.hold.manual' },
             { title: 'Tickets', href: '/admin/tickets', icon: LifeBuoy, permission: 'tickets.view' },
+            { title: 'OLT / ONU', href: '/admin/olts', icon: Radio, permission: 'olt.view' },
+            { title: 'Network diagram', href: '/admin/network-diagram', icon: Network, permission: 'olt.view' },
+            { title: 'Discounts', href: '/admin/discounts', icon: BadgePercent, permission: 'discounts.apply' },
+            { title: 'Hotspot vouchers', href: '/admin/vouchers', icon: Ticket, permission: 'vouchers.view' },
             { title: 'Inventory', href: '/admin/inventory', icon: Package, permission: 'inventory.view' },
         ],
     },

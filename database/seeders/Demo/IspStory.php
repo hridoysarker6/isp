@@ -103,6 +103,9 @@ final class IspStory
         private readonly CarbonImmutable $today,
         private readonly string $password,
     ) {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('IspStory writes fake customers and payments: it only runs in the local or testing environment.');
+        }
         mt_srand(crc32($tenant->slug));
     }
 

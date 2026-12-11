@@ -31,7 +31,7 @@ const decide = (id: string, what: 'approve' | 'reject') =>
     router.post(route(`admin.approvals.${what}`, { approval: id }), { note: notes[id] ?? '' }, { preserveScroll: true });
 const cancel = (id: string) => router.post(route('admin.approvals.cancel', { approval: id }), {}, { preserveScroll: true });
 
-const title = (r: Row) => (r.type === 'payment.refund' ? t('Refund') : t('Promise to pay'));
+const title = (r: Row) => (r.type === 'payment.refund' ? t('Refund') : r.type === 'discount.grant' ? t('Discount') : t('Promise to pay'));
 const statusLabel: Record<string, string> = { executed: 'Approved', rejected: 'Refused', cancelled: 'Taken back', expired: 'Expired', approved: 'Approved' };
 </script>
 

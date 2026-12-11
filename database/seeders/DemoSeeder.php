@@ -90,18 +90,7 @@ class DemoSeeder extends Seeder
     /** @return array<string, SaasPlan> */
     private function plans(): array
     {
-        $out = [];
-        foreach ([
-            ['starter', 'Starter', 500_000, 200, ['staff' => 10, 'routers' => 2]],
-            ['growth', 'Growth', 1_200_000, 1000, ['staff' => 25, 'routers' => 8]],
-            ['business', 'Business', 2_500_000, 5000, ['staff' => 60, 'routers' => 30]],
-        ] as [$code, $name, $price, $customers, $limits]) {
-            $out[$code] = SaasPlan::query()->firstOrCreate(['code' => $code], [
-                'name' => $name, 'price_minor' => $price, 'billing_period' => 'monthly', 'included_customers' => $customers, 'limits' => $limits, 'is_active' => true,
-            ]);
-        }
-
-        return $out;
+        return (new SaasPlanSeeder)->plans();
     }
 
     private function platformStaff(): PlatformUser

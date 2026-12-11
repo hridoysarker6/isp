@@ -10,9 +10,10 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-interface Target { branch: string | null; branch_id: number; metric: string; target: number; actual: number }
+interface Target { branch: string | null; branch_id: number; metric: string; target: number; actual: number; percent: number; expected: number; projected: number; status: string; days_left: number }
+interface HistoryMonth { period: string; rows: { metric: string; target: number; actual: number; percent: number; status: string }[] }
 interface Plan { id: number; code: string; name: string; type: string; value: number; months: number | null; needs_approval: boolean; is_active: boolean }
-const props = defineProps<{ period: string; targets: Target[]; plans: Plan[]; branches: { id: number; name: string }[]; metrics: string[] }>();
+const props = defineProps<{ period: string; targets: Target[]; history: HistoryMonth[]; plans: Plan[]; branches: { id: number; name: string }[]; metrics: string[] }>();
 
 const { t, n } = useI18n();
 const page = usePage();
@@ -27,7 +28,9 @@ const saveTarget = () => { target.period = month.value; target.put(route('admin.
 const plan = useForm({ code: '', name: '', type: 'percent', value: 5, months: '' as number | '', needs_approval: false });
 const savePlan = () => plan.post(route('admin.discount-plans.store'), { preserveScroll: true, onSuccess: () => plan.reset('code', 'name') });
 const toggle = (p: Plan) => router.patch(route('admin.discount-plans.status', { plan: p.id }), { active: !p.is_active }, { preserveScroll: true });
-const pct = (x: Target) => (x.target > 0 ? Math.min(100, Math.round((x.actual * 100) / x.target)) : 0);
+const money = (m: string, v: number) => (m === 'collection_minor' ? `৳${n(Math.trunc(v / 100))}` : n(v));
+const tone = (s: string) => ({ achieved: 'default', on_track: 'secondary', behind: 'destructive', missed: 'destructive', upcoming: 'outline' })[s] as 'default' | 'secondary' | 'destructive' | 'outline';
+const bar = (s: string) => (s === 'behind' || s === 'missed' ? 'bg-destructive' : s === 'achieved' ? 'bg-green-600' : 'bg-primary');
 const val = (p: Plan) => (p.type === 'percent' ? `${n(p.value)}%` : `৳${n(Math.trunc(p.value / 100))}`);
 </script>
 
@@ -42,8 +45,12 @@ const val = (p: Plan) => (p.type === 'percent' ? `${n(p.value)}%` : `৳${n(Math
                     <div class="flex items-center gap-2"><Input v-model="month" class="w-36" placeholder="2026-12" /><Button size="sm" variant="outline" @click="go">{{ t('Show') }}</Button></div>
                     <p v-if="!targets.length" class="text-sm text-muted-foreground">{{ t('No target set for this month.') }}</p>
                     <div v-for="x in targets" :key="x.branch_id + x.metric" class="space-y-1 text-sm">
-                        <div class="flex justify-between"><span>{{ x.branch ?? t('Whole ISP') }} — {{ x.metric }}</span><span>{{ n(x.actual) }} / {{ n(x.target) }}</span></div>
-                        <div class="h-2 rounded bg-muted"><div class="h-2 rounded bg-primary" :style="{ width: pct(x) + '%' }" /></div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span>{{ x.branch ?? t('Whole ISP') }} — {{ t(x.metric) }}</span>
+                            <span class="flex items-center gap-2"><Badge :variant="tone(x.status)">{{ t(x.status) }}</Badge>{{ money(x.metric, x.actual) }} / {{ money(x.metric, x.target) }} ({{ n(x.percent) }}%)</span>
+                        </div>
+                        <div class="h-2 rounded bg-muted"><div class="h-2 rounded" :class="bar(x.status)" :style="{ width: x.percent + '%' }" /></div>
+                        <p class="text-xs text-muted-foreground">{{ t('Expected by today') }}: {{ money(x.metric, x.expected) }} · {{ t('Month-end estimate') }}: {{ money(x.metric, x.projected) }} · {{ n(x.days_left) }} {{ t('days left') }}</p>
                     </div>
                     <form class="flex flex-wrap items-end gap-2 border-t pt-4" @submit.prevent="saveTarget">
                         <select v-model="target.branch_id" :class="sel"><option :value="0">{{ t('Whole ISP') }}</option><option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option></select>
@@ -51,7 +58,18 @@ const val = (p: Plan) => (p.type === 'percent' ? `${n(p.value)}%` : `৳${n(Math
                         <Input v-model.number="target.value" class="w-32" type="number" min="0" />
                         <Button size="sm" :disabled="target.processing">{{ t('Save target') }}</Button>
                     </form>
-                    <p class="text-xs text-muted-foreground">{{ t('Collection amounts (poisha) show progress once payments are recorded.') }}</p>
+                    <p class="text-xs text-muted-foreground">{{ t('Collection amounts are in poisha. Collection counts completed payments of the month minus refunds.') }}</p>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader><CardTitle class="text-base">{{ t('Last 6 months (whole ISP)') }}</CardTitle></CardHeader>
+                <CardContent class="space-y-3 text-sm">
+                    <div v-for="h in history" :key="h.period" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-2 last:border-0">
+                        <span class="w-20 font-mono">{{ h.period }}</span>
+                        <span v-if="!h.rows.length" class="text-muted-foreground">{{ t('No target set for this month.') }}</span>
+                        <span v-for="r in h.rows" :key="r.metric" class="flex items-center gap-1">{{ t(r.metric) }}: {{ money(r.metric, r.actual) }} / {{ money(r.metric, r.target) }}<Badge :variant="tone(r.status)">{{ t(r.status) }}</Badge></span>
+                    </div>
                 </CardContent>
             </Card>
 

@@ -12,7 +12,7 @@ use App\Domain\Network\RouterTarget;
 /** RouterOS API driver. Not yet exercised against a real router: first contact is the pilot's read-only probe. */
 final class MikroTikDriver implements NetworkDriver
 {
-    public const COMMANDS = ['create_secret', 'disable_secret', 'enable_secret', 'remove_secret', 'set_profile', 'disconnect_session', 'ensure_profile', 'ensure_pool'];
+    public const COMMANDS = ['create_secret', 'disable_secret', 'enable_secret', 'remove_secret', 'set_profile', 'disconnect_session', 'ensure_profile', 'ensure_pool', 'create_hotspot_user', 'remove_hotspot_user'];
 
     public function probe(RouterTarget $router): ProbeResult
     {
@@ -35,6 +35,10 @@ final class MikroTikDriver implements NetworkDriver
         $user = (string) ($payload['username'] ?? '');
         if ($user === '') {
             throw new CommandRejected('username is required.');
+        }
+
+        if ($command === 'create_hotspot_user' || $command === 'remove_hotspot_user') {
+            return $this->hotspotUser($router, $command, $user, $payload);
         }
 
         return $this->with($router, function (RouterOsApi $api) use ($command, $user, $payload): string {
@@ -66,6 +70,34 @@ final class MikroTikDriver implements NetworkDriver
             };
 
             return 'done';
+        });
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function hotspotUser(RouterTarget $router, string $command, string $user, array $payload): string
+    {
+        return $this->with($router, function (RouterOsApi $api) use ($command, $user, $payload): string {
+            $id = $api->command('/ip/hotspot/user/print', [], ['name' => $user])[0]['.id'] ?? null;
+            if ($command === 'remove_hotspot_user') {
+                if ($id !== null) {
+                    $api->command('/ip/hotspot/user/remove', ['.id' => $id]);
+                }
+
+                return $id === null ? 'already gone' : 'removed';
+            }
+            if ($id !== null) {
+                return 'already there'; // a retry after a lost answer must not fail or reset the voucher
+            }
+            $attrs = ['name' => $user, 'password' => (string) ($payload['password'] ?? $user), 'profile' => (string) ($payload['profile'] ?? 'default')];
+            if ((int) ($payload['uptime_minutes'] ?? 0) > 0) {
+                $attrs['limit-uptime'] = (int) $payload['uptime_minutes'] * 60 .'s';
+            }
+            if ((int) ($payload['data_mb'] ?? 0) > 0) {
+                $attrs['limit-bytes-total'] = (string) ((int) $payload['data_mb'] * 1_048_576);
+            }
+            $api->command('/ip/hotspot/user/add', $attrs);
+
+            return 'hotspot user added';
         });
     }
 

@@ -56,6 +56,8 @@ php artisan platform:create-user you@example.com "Your Name" owner
 
 `storage/` ও `bootstrap/cache/` web user-এর লেখার অনুমতিতে দিন। **Live server-এ `demo:seed` চালাবেন না**, আর local-এর database কপি করবেন না (সব password `password`)।
 
+Live server-এ ডেটা বসানোর নিয়ম: `php artisan db:seed --force` শুধু SaaS plan বসায় (নেই এমন code-ই যোগ করে, আপনার বদলানো দাম ছোঁয় না); ISP-র role, ledger account, setting তৈরি হয় ISP provision হওয়ার সময়; প্রথম owner `platform:create-user` দিয়ে। Demo seeder (`demo:seed`, `DemoSeeder`, `IspStory`) `APP_ENV` local/testing ছাড়া নিজেই থেমে যায়।
+
 ## ৫. সবসময় চলবে
 
 cron:

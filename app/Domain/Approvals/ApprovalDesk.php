@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Approvals;
 
+use App\Domain\Billing\Discounts;
 use App\Domain\Payments\PaymentService;
 use App\Domain\Permissions\AccessDenied;
 use App\Domain\Permissions\ApprovalService;
@@ -27,11 +28,14 @@ final class ApprovalDesk
 
     public const PROMISE = 'service.promise';
 
+    public const DISCOUNT = 'discount.grant';
+
     public function __construct(
         private readonly ApprovalService $approvals,
         private readonly PermissionResolver $resolver,
         private readonly PaymentService $payments,
         private readonly ServiceActions $service,
+        private readonly Discounts $discounts,
         private readonly ClockInterface $clock,
     ) {}
 
@@ -67,6 +71,29 @@ final class ApprovalDesk
         // the "amount" a promise is judged by is its length in days
         $this->approvals->request($actorId, self::PROMISE, 'service.promise',
             ['connection_id' => $connectionId, 'until' => $until, 'note' => $note], $days, 'connection', $connectionId, $note);
+
+        return true;
+    }
+
+    /**
+     * A discount within the person's percentage limit is given at once; above it, it waits for someone whose limit covers it.
+     *
+     * @return bool true when it was sent for approval instead of being done
+     */
+    public function discount(int $actorId, int $customerId, string $type, int $value, string $validFrom, ?string $validTo, string $reason, ?int $connectionId = null): bool
+    {
+        try {
+            $this->discounts->grant($actorId, $customerId, $type, $value, $validFrom, $validTo, $reason, $connectionId);
+
+            return false;
+        } catch (AccessDenied $e) {
+            $this->mustBeOverLimit($e);
+        }
+        $percent = $this->discounts->assertGrantable($customerId, $type, $value, $validFrom, $validTo, $reason, $connectionId);
+        // the "amount" a discount is judged by is its size in whole percent of the price
+        $this->approvals->request($actorId, self::DISCOUNT, 'discounts.apply',
+            ['customer_id' => $customerId, 'type' => $type, 'value' => $value, 'valid_from' => $validFrom, 'valid_to' => $validTo, 'reason' => $reason, 'connection_id' => $connectionId],
+            $percent, 'customer', $customerId, $reason);
 
         return true;
     }
@@ -163,6 +190,7 @@ final class ApprovalDesk
         match ($actionType) {
             self::REFUND => $this->payments->refund($actorId, (int) $p['payment_id'], (int) $p['amount_minor'], (string) $p['reason'], (int) $p['money_account_id']),
             self::PROMISE => $this->service->promise($actorId, (int) $p['connection_id'], (string) $p['until'], $p['note'] === null ? null : (string) $p['note']),
+            self::DISCOUNT => $this->discounts->grant($actorId, (int) $p['customer_id'], (string) $p['type'], (int) $p['value'], (string) $p['valid_from'], $p['valid_to'] === null ? null : (string) $p['valid_to'], (string) $p['reason'], $p['connection_id'] === null ? null : (int) $p['connection_id']),
             default => throw new PermissionException('This kind of request cannot be carried out here.'),
         };
     }
@@ -192,6 +220,9 @@ final class ApprovalDesk
                 ->first(['payments.receipt_no', 'customers.code', 'customers.name']);
             $out['amount_minor'] = (int) $p['amount_minor'];
             $out['reference'] = $row?->receipt_no;
+        } elseif ($r->action_type === self::DISCOUNT) {
+            $row = $db->table('customers')->where('id', $p['customer_id'] ?? 0)->first(['code', 'name']);
+            $out['reference'] = ($p['type'] ?? '') === 'percent' ? rtrim(rtrim(number_format(((int) ($p['value'] ?? 0)) / 100, 2, '.', ''), '0'), '.').'%' : '৳'.number_format(((int) ($p['value'] ?? 0)) / 100, 2);
         } else {
             $row = $db->table('connections')->join('customers', 'customers.id', '=', 'connections.customer_id')->where('connections.id', $p['connection_id'] ?? 0)
                 ->first(['connections.pppoe_username', 'customers.code', 'customers.name']);

@@ -97,6 +97,8 @@ final class PermissionMatrix
         'commands.cancel' => 'F------F-', 'network.settings' => 'F------L-', 'network.external_changes.view' => 'FL-----VF',
         'compliance.ip_lookup' => 'F------LV', 'compliance.export' => 'F-------V', 'network.diagram.edit' => 'FL----LF-',
         'migration.run' => 'F------L-',
+        // hotspot vouchers
+        'vouchers.view' => 'FFVFFF--V', 'vouchers.sell' => 'FF--FF---', 'vouchers.manage' => 'FF-------',
         // ৪.৬ support, tasks, inventory
         'tickets.view' => 'FFVFL-LLV', 'tickets.create' => 'FF-FFLLF-', 'tickets.assign' => 'FF-F---L-', 'tickets.close' => 'FF-F--LL-',
         'tasks.execute' => '-----LFL-', 'tasks.assign' => 'FF-L---L-', 'outage.declare' => 'FF-L---F-',

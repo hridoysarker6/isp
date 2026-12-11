@@ -8,6 +8,7 @@ use App\Domain\Billing\BillingVerifier;
 use App\Domain\Billing\InvoiceService;
 use App\Domain\Ledger\LedgerVerifier;
 use App\Domain\Network\NetworkCommands;
+use App\Domain\Network\OltPoller;
 use App\Domain\Network\Reconciler;
 use App\Domain\Network\SessionMonitor;
 use App\Domain\Payments\Gateways\PaymentIntents;
@@ -32,7 +33,7 @@ final class TenantTasks
 {
     public const NAMES = ['approvals.expire', 'ledger.verify', 'events.prune', 'idempotency.prune', 'network.dispatch', 'network.sessions', 'network.reconcile',
         'billing.invoices', 'billing.latefees', 'billing.recognize', 'sms.deliver', 'sms.reminders',
-        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages', 'payments.intents'];
+        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages', 'payments.intents', 'network.olt'];
 
     /**
      * What stops while the platform has an ISP suspended: everything that reaches the outside world (SMS, routers, payment
@@ -40,7 +41,7 @@ final class TenantTasks
      * billing, approvals). Everything resumes on its own once the ISP is opened again.
      */
     public const PAUSED_WHEN_SUSPENDED = ['network.dispatch', 'network.sessions', 'network.reconcile', 'sms.deliver', 'sms.reminders',
-        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages', 'payments.intents'];
+        'service.due', 'service.expiry', 'service.promises', 'service.resume', 'service.packages', 'payments.intents', 'network.olt'];
 
     public function __construct(
         private readonly ApprovalService $approvals,
@@ -59,6 +60,7 @@ final class TenantTasks
         private readonly ServiceActions $service,
         private readonly PackageChanges $packages,
         private readonly PaymentIntents $intents,
+        private readonly OltPoller $olts,
     ) {}
 
     /** @return array<string, int> what the task did, for logs and tests */
@@ -71,6 +73,7 @@ final class TenantTasks
             'idempotency.prune' => ['deleted' => DB::connection('tenant')->table('idempotency_keys')->where('expires_at', '<', $this->utc())->delete()],
             'network.dispatch' => $this->network->runDue(),
             'network.sessions' => ['routers' => count($this->sessions->pollAll())],
+            'network.olt' => ['olts' => count($this->olts->pollAll())],
             'network.reconcile' => ['routers' => count($this->reconciler->runAll())],
             'billing.invoices' => $this->invoices->generateAll(),
             'billing.latefees' => ['created' => $this->invoices->applyLateFees()],

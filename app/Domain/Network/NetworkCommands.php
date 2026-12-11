@@ -33,7 +33,7 @@ final class NetworkCommands
     public const MAX_ATTEMPTS = 6;
 
     /** Commands that take service away from a customer; these wait out a breaker instead of being retried blindly. */
-    public const CUT_OFF = ['disable_secret', 'remove_secret', 'disconnect_session'];
+    public const CUT_OFF = ['disable_secret', 'remove_secret', 'disconnect_session', 'remove_hotspot_user'];
 
     public function __construct(
         private readonly NetworkDriver $driver,

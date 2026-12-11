@@ -24,6 +24,9 @@ final class EventsServiceProvider extends ServiceProvider
             $catalog->register('RefundIssued', ['payment_id' => 'int', 'amount_minor' => 'int']);
             $catalog->register('RechargeApplied', ['connection_id' => 'int', 'period_end' => 'string', 'total_minor' => 'int']);
             $catalog->register('ConnectionTerminated', ['connection_id' => 'int']);
+            foreach (['OnuOffline', 'OnuRecovered', 'OnuWeakSignal'] as $onuEvent) {
+                $catalog->register($onuEvent, ['onu_id' => 'int', 'olt_id' => 'int', 'rx_centi_dbm' => 'int?']);
+            }
             $catalog->register('ResellerFundsLow', ['reseller_id' => 'int', 'balance_minor' => 'int']);
         });
     }
