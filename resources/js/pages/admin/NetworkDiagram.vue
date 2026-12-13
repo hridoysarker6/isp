@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
+import { codeLabel } from '@/lib/labels';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
 
@@ -38,10 +39,10 @@ const tone = (s: string) => (s === 'up' ? 'secondary' : s === 'down' ? 'destruct
                 </CardHeader>
                 <CardContent class="space-y-4 text-sm">
                     <div v-if="p.routers.length" class="flex flex-wrap gap-2">
-                        <span v-for="r in p.routers" :key="r.id" class="rounded-md border px-2 py-1">{{ r.name }} <span class="text-xs text-muted-foreground">{{ r.type }}</span> <Badge :variant="tone(r.status)">{{ t('olt_' + r.status) }}</Badge></span>
+                        <span v-for="r in p.routers" :key="r.id" class="rounded-md border px-2 py-1">{{ r.name }} <span class="text-xs text-muted-foreground">{{ r.type }}</span> <Badge :variant="tone(r.status)">{{ t(codeLabel('olt_' + r.status)) }}</Badge></span>
                     </div>
                     <div v-for="o in p.olts" :key="o.id" class="ml-4 border-l-2 pl-4">
-                        <div>{{ o.name }} <Badge :variant="tone(o.status)">{{ t('olt_' + o.status) }}</Badge>
+                        <div>{{ o.name }} <Badge :variant="tone(o.status)">{{ t(codeLabel('olt_' + o.status)) }}</Badge>
                             <span class="ml-2 text-muted-foreground">ONU {{ n(o.onus) }} · {{ t('Online') }} {{ n(o.online) }} · {{ t('Offline') }} {{ n(o.offline) }} · {{ t('Weak signal') }} {{ n(o.weak) }}</span>
                             <span v-if="o.customers_affected" class="ml-2 text-destructive">{{ n(o.customers_affected) }} {{ t('customers cut off') }}</span></div>
                         <ul v-if="o.problems.length" class="ml-4 mt-1 space-y-0.5">

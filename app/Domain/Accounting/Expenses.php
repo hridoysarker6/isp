@@ -9,7 +9,6 @@ use App\Domain\Billing\Reports;
 use App\Domain\Ledger\Dto\JournalData;
 use App\Domain\Ledger\Dto\JournalLineData as L;
 use App\Domain\Ledger\LedgerService;
-use App\Domain\Ledger\Models\Journal;
 use App\Domain\Ledger\Money;
 use App\Domain\Payments\PaymentService;
 use App\Domain\Permissions\AuditLogger;
@@ -113,8 +112,7 @@ final class Expenses
             if ($e->status !== 'approved' || $e->journal_id === null) {
                 throw new PermissionException('Only an approved expense can be cancelled.');
             }
-            $journal = Journal::query()->whereKey((int) $e->journal_id)->firstOrFail();
-            $this->ledger->reverse($journal, "expense-void:{$expenseId}", 'Expense cancelled: '.$reason, $actorId);
+            $this->ledger->reverseById((int) $e->journal_id, "expense-void:{$expenseId}", 'Expense cancelled: '.$reason, $actorId);
             DB::connection('tenant')->table('expenses')->where('id', $expenseId)->update(['status' => 'void', 'decision_note' => mb_substr($reason, 0, 255)]);
             $this->audit->record($actorId, 'expense.voided', 'allowed', 'expense', $expenseId, meta: ['reason' => $reason, 'amount_minor' => (int) $e->amount_minor]);
         });

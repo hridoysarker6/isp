@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
+import { codeLabel } from '@/lib/labels';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -46,15 +47,15 @@ const val = (p: Plan) => (p.type === 'percent' ? `${n(p.value)}%` : `৳${n(Math
                     <p v-if="!targets.length" class="text-sm text-muted-foreground">{{ t('No target set for this month.') }}</p>
                     <div v-for="x in targets" :key="x.branch_id + x.metric" class="space-y-1 text-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span>{{ x.branch ?? t('Whole ISP') }} — {{ t(x.metric) }}</span>
-                            <span class="flex items-center gap-2"><Badge :variant="tone(x.status)">{{ t(x.status) }}</Badge>{{ money(x.metric, x.actual) }} / {{ money(x.metric, x.target) }} ({{ n(x.percent) }}%)</span>
+                            <span>{{ x.branch ?? t('Whole ISP') }} — {{ t(codeLabel(x.metric)) }}</span>
+                            <span class="flex items-center gap-2"><Badge :variant="tone(x.status)">{{ t(codeLabel(x.status)) }}</Badge>{{ money(x.metric, x.actual) }} / {{ money(x.metric, x.target) }} ({{ n(x.percent) }}%)</span>
                         </div>
                         <div class="h-2 rounded bg-muted"><div class="h-2 rounded" :class="bar(x.status)" :style="{ width: x.percent + '%' }" /></div>
                         <p class="text-xs text-muted-foreground">{{ t('Expected by today') }}: {{ money(x.metric, x.expected) }} · {{ t('Month-end estimate') }}: {{ money(x.metric, x.projected) }} · {{ n(x.days_left) }} {{ t('days left') }}</p>
                     </div>
                     <form class="flex flex-wrap items-end gap-2 border-t pt-4" @submit.prevent="saveTarget">
                         <select v-model="target.branch_id" :class="sel"><option :value="0">{{ t('Whole ISP') }}</option><option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option></select>
-                        <select v-model="target.metric" :class="sel"><option v-for="m in metrics" :key="m" :value="m">{{ t(m) }}</option></select>
+                        <select v-model="target.metric" :class="sel"><option v-for="m in metrics" :key="m" :value="m">{{ t(codeLabel(m)) }}</option></select>
                         <Input v-model.number="target.value" class="w-32" type="number" min="0" />
                         <Button size="sm" :disabled="target.processing">{{ t('Save target') }}</Button>
                     </form>
@@ -68,7 +69,7 @@ const val = (p: Plan) => (p.type === 'percent' ? `${n(p.value)}%` : `৳${n(Math
                     <div v-for="h in history" :key="h.period" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-2 last:border-0">
                         <span class="w-20 font-mono">{{ h.period }}</span>
                         <span v-if="!h.rows.length" class="text-muted-foreground">{{ t('No target set for this month.') }}</span>
-                        <span v-for="r in h.rows" :key="r.metric" class="flex items-center gap-1">{{ t(r.metric) }}: {{ money(r.metric, r.actual) }} / {{ money(r.metric, r.target) }}<Badge :variant="tone(r.status)">{{ t(r.status) }}</Badge></span>
+                        <span v-for="r in h.rows" :key="r.metric" class="flex items-center gap-1">{{ t(codeLabel(r.metric)) }}: {{ money(r.metric, r.actual) }} / {{ money(r.metric, r.target) }}<Badge :variant="tone(r.status)">{{ t(codeLabel(r.status)) }}</Badge></span>
                     </div>
                 </CardContent>
             </Card>

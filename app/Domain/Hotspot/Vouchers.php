@@ -8,7 +8,6 @@ use App\Domain\Billing\BusinessClock;
 use App\Domain\Ledger\Dto\JournalData;
 use App\Domain\Ledger\Dto\JournalLineData as L;
 use App\Domain\Ledger\LedgerService;
-use App\Domain\Ledger\Models\Journal;
 use App\Domain\Ledger\Money;
 use App\Domain\Network\NetworkCommands;
 use App\Domain\Payments\PaymentService;
@@ -174,8 +173,7 @@ final class Vouchers
                 throw new PermissionException('This voucher is already cancelled.');
             }
             if ($v->status === 'sold') {
-                $journal = Journal::query()->whereKey((int) $v->journal_id)->firstOrFail();
-                $this->ledger->reverse($journal, "voucher-void:{$voucherId}", 'Voucher cancelled: '.$reason, $actorId);
+                $this->ledger->reverseById((int) $v->journal_id, "voucher-void:{$voucherId}", 'Voucher cancelled: '.$reason, $actorId);
                 $this->commands->enqueue((int) $v->router_id, 'remove_hotspot_user', ['username' => (string) $v->code], "voucher:{$voucherId}:remove", null, 'user', $actorId);
             }
             $db->table('vouchers')->where('id', $voucherId)->update(['status' => 'void', 'void_reason' => mb_substr($reason, 0, 255)]);

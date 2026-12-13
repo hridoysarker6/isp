@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
+import { codeLabel } from '@/lib/labels';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -134,7 +135,7 @@ const apply = () => router.get(route('admin.vouchers'), { ...filter.data() }, { 
                         <tbody>
                             <tr v-for="v in vouchers" :key="v.id" class="border-t">
                                 <td class="py-1 font-mono">{{ v.code ?? '••••••••' }}</td><td>{{ v.plan }}</td>
-                                <td><Badge :variant="v.status === 'void' ? 'destructive' : v.status === 'sold' ? 'secondary' : 'outline'">{{ t('voucher_' + v.status) }}</Badge></td>
+                                <td><Badge :variant="v.status === 'void' ? 'destructive' : v.status === 'sold' ? 'secondary' : 'outline'">{{ t(codeLabel('voucher_' + v.status)) }}</Badge></td>
                                 <td class="text-right">{{ v.price_minor === null ? '—' : money(v.price_minor) }}</td><td>{{ v.sold_at ?? '—' }}<span v-if="v.seller"> · {{ v.seller }}</span></td>
                                 <td class="text-right"><Button v-if="can.manage && v.status !== 'void'" size="sm" variant="outline" @click="cancel(v)">{{ t('Cancel') }}</Button></td>
                             </tr>

@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
+import { codeLabel } from '@/lib/labels';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -59,7 +60,7 @@ const tone = (s: string) => (s === 'running' ? 'secondary' : s === 'stopped' ? '
                             <tr v-for="r in discounts" :key="r.id" class="border-t align-top">
                                 <td class="py-1">{{ r.customer }}<div v-if="r.approver" class="text-xs text-muted-foreground">{{ r.approver }}</div></td>
                                 <td class="text-right">{{ size(r) }}</td><td>{{ r.valid_from }} → {{ r.valid_to ?? '…' }}</td><td>{{ r.reason }}</td>
-                                <td><Badge :variant="tone(r.state)">{{ t('discount_' + r.state) }}</Badge></td>
+                                <td><Badge :variant="tone(r.state)">{{ t(codeLabel('discount_' + r.state)) }}</Badge></td>
                                 <td class="text-right"><Button v-if="r.state === 'running' || r.state === 'scheduled'" size="sm" variant="outline" @click="stop(r)">{{ t('Stop') }}</Button></td>
                             </tr>
                         </tbody>

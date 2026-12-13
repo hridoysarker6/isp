@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Auth\Http\EnsureSessionIsValid;
 use App\Domain\Auth\TenantUser;
 use App\Domain\Auth\UserAdministration;
 use App\Domain\Inventory\Inventory;
@@ -165,4 +166,12 @@ it('corrects a stock count only with a reason and records the difference', funct
             ->and(fn () => $svc->createItem($this->owner, 'bad code', 'x', 'other', 'pcs', false, 0))->toThrow(PermissionException::class)
             ->and(fn () => $svc->createItem($this->owner, 'm1', 'x', 'cable', 'm', true, 0))->toThrow(PermissionException::class);
     });
+});
+
+it('opens the inventory page with the active staff list', function () {
+    $owner = invIn($this->t, fn () => TenantUser::query()->findOrFail($this->owner));
+
+    $this->actingAs($owner)->withSession([EnsureSessionIsValid::SESSION_TENANT => $this->t->uuid])
+        ->get('http://inv-a.isp.test/admin/inventory')->assertOk()
+        ->assertInertia(fn ($p) => $p->component('admin/Inventory')->has('staff', 1));
 });

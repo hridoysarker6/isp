@@ -31,7 +31,7 @@ class InventoryController extends Controller
             'history' => $this->inventory->history($actor, $item > 0 ? $item : null),
             'categories' => Inventory::CATEGORIES,
             'units' => Inventory::UNITS,
-            'staff' => $db->table('users')->where('is_active', true)->orderBy('name')->get(['id', 'name'])->map(fn ($r): array => (array) $r)->all(),
+            'staff' => $db->table('users')->where('status', 'active')->orderBy('name')->get(['id', 'name'])->map(fn ($r): array => (array) $r)->all(),
             'filters' => ['category' => $category, 'item' => $item],
             'me' => $actor,
         ]);

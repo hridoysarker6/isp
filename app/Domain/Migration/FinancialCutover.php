@@ -10,7 +10,6 @@ use App\Domain\Core\NumberSequences;
 use App\Domain\Ledger\Dto\JournalData;
 use App\Domain\Ledger\Dto\JournalLineData as L;
 use App\Domain\Ledger\LedgerService;
-use App\Domain\Ledger\Models\Journal;
 use App\Domain\Ledger\Money;
 use App\Domain\OperatingMode\OperatingModeService;
 use App\Domain\Permissions\AuditLogger;
@@ -185,8 +184,7 @@ final class FinancialCutover
 
         $db->transaction(function () use ($db, $entries, $actorId, $reason): void {
             foreach ($entries as $e) {
-                $journal = Journal::query()->whereKey($e->journal_id)->firstOrFail();
-                $this->ledger->reverse($journal, "opening-undo:{$e->customer_id}", 'Cut-over undone: '.$reason, $actorId);
+                $this->ledger->reverseById((int) $e->journal_id, "opening-undo:{$e->customer_id}", 'Cut-over undone: '.$reason, $actorId);
                 if ($e->invoice_id !== null) {
                     $db->table('invoices')->where('id', $e->invoice_id)->update(['status' => 'void', 'void_reason' => 'Cut-over undone', 'voided_by' => $actorId, 'updated_at' => $this->clock->nowUtc()]);
                 }

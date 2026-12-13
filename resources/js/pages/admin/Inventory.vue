@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
+import { codeLabel } from '@/lib/labels';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -69,7 +70,7 @@ const showItem = (id: number) => router.get(route('admin.inventory'), { item: id
                 <CardContent>
                     <form class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="submit">
                         <label class="space-y-1"><span>{{ t('What happened') }}</span>
-                            <select v-model="act.kind" class="w-full rounded-md border bg-background px-2 py-2"><option v-for="k in kinds" :key="k" :value="k">{{ t('inv_' + k) }}</option></select></label>
+                            <select v-model="act.kind" class="w-full rounded-md border bg-background px-2 py-2"><option v-for="k in kinds" :key="k" :value="k">{{ t(codeLabel('inv_' + k)) }}</option></select></label>
                         <label class="space-y-1"><span>{{ t('Item') }}</span>
                             <select v-model="act.item_id" required class="w-full rounded-md border bg-background px-2 py-2"><option v-for="i in stock.items" :key="i.id" :value="i.id">{{ i.name }}</option></select></label>
                         <template v-if="act.kind === 'adjust'">
@@ -109,7 +110,7 @@ const showItem = (id: number) => router.get(route('admin.inventory'), { item: id
                         <label class="space-y-1"><span>{{ t('Code') }}</span><Input v-model="item.sku" maxlength="40" required /><InputError :message="errors.sku" /></label>
                         <label class="space-y-1 sm:col-span-2"><span>{{ t('Name') }}</span><Input v-model="item.name" maxlength="120" required /></label>
                         <label class="space-y-1"><span>{{ t('Category') }}</span>
-                            <select v-model="item.category" class="w-full rounded-md border bg-background px-2 py-2"><option v-for="c in categories" :key="c" :value="c">{{ t('inv_cat_' + c) }}</option></select></label>
+                            <select v-model="item.category" class="w-full rounded-md border bg-background px-2 py-2"><option v-for="c in categories" :key="c" :value="c">{{ t(codeLabel('inv_cat_' + c)) }}</option></select></label>
                         <label class="space-y-1"><span>{{ t('Unit') }}</span>
                             <select v-model="item.unit" class="w-full rounded-md border bg-background px-2 py-2"><option v-for="u in units" :key="u" :value="u">{{ u }}</option></select></label>
                         <label class="space-y-1"><span>{{ t('Warn when store has this many or fewer') }}</span><Input v-model="item.reorder_level" type="number" min="0" /></label>
@@ -123,7 +124,7 @@ const showItem = (id: number) => router.get(route('admin.inventory'), { item: id
                 <CardHeader><CardTitle class="text-base">{{ mineOnly ? t('What I carry') : t('Stock') }}</CardTitle></CardHeader>
                 <CardContent class="space-y-3 text-sm">
                     <form v-if="!mineOnly" class="flex flex-wrap items-end gap-2" @submit.prevent="apply">
-                        <select v-model="filter.category" class="rounded-md border bg-background px-2 py-2"><option value="">{{ t('All categories') }}</option><option v-for="c in categories" :key="c" :value="c">{{ t('inv_cat_' + c) }}</option></select>
+                        <select v-model="filter.category" class="rounded-md border bg-background px-2 py-2"><option value="">{{ t('All categories') }}</option><option v-for="c in categories" :key="c" :value="c">{{ t(codeLabel('inv_cat_' + c)) }}</option></select>
                         <Button type="submit" variant="outline">{{ t('Show') }}</Button>
                     </form>
                     <p v-if="!stock.items.length" class="text-muted-foreground">{{ t('Nothing here yet.') }}</p>
@@ -132,7 +133,7 @@ const showItem = (id: number) => router.get(route('admin.inventory'), { item: id
                         <tbody>
                             <tr v-for="i in stock.items" :key="i.id" class="cursor-pointer border-t" @click="showItem(i.id)">
                                 <td class="py-1">{{ i.name }} <span class="text-xs text-muted-foreground">{{ i.sku }}</span> <Badge v-if="i.low" variant="destructive">{{ t('Low') }}</Badge></td>
-                                <td>{{ t('inv_cat_' + i.category) }}</td>
+                                <td>{{ t(codeLabel('inv_cat_' + i.category)) }}</td>
                                 <td v-if="!mineOnly" class="text-right">{{ n(i.store ?? 0) }} {{ i.unit }}</td><td v-if="!mineOnly" class="text-right">{{ n(i.carried ?? 0) }}</td><td class="text-right">{{ n(i.mine) }}</td>
                             </tr>
                         </tbody>
@@ -149,7 +150,7 @@ const showItem = (id: number) => router.get(route('admin.inventory'), { item: id
                     </table>
                     <table v-if="where.units.length" class="w-full">
                         <thead class="text-left text-muted-foreground"><tr><th class="py-1">{{ t('Serial number') }}</th><th>{{ t('Item') }}</th><th>{{ t('Status') }}</th><th>{{ t('Where') }}</th></tr></thead>
-                        <tbody><tr v-for="u in where.units" :key="u.serial" class="border-t"><td class="py-1 font-mono">{{ u.serial }}</td><td>{{ u.item }}</td><td>{{ t('inv_st_' + u.status) }}</td><td>{{ u.customer ?? u.holder ?? '—' }}</td></tr></tbody>
+                        <tbody><tr v-for="u in where.units" :key="u.serial" class="border-t"><td class="py-1 font-mono">{{ u.serial }}</td><td>{{ u.item }}</td><td>{{ t(codeLabel('inv_st_' + u.status)) }}</td><td>{{ u.customer ?? u.holder ?? '—' }}</td></tr></tbody>
                     </table>
                 </CardContent>
             </Card>
@@ -161,7 +162,7 @@ const showItem = (id: number) => router.get(route('admin.inventory'), { item: id
                         <thead class="text-left text-muted-foreground"><tr><th class="py-1">{{ t('When') }}</th><th>{{ t('What happened') }}</th><th>{{ t('Item') }}</th><th>{{ t('Who / where') }}</th></tr></thead>
                         <tbody>
                             <tr v-for="m in history" :key="m.id" class="border-t align-top">
-                                <td class="py-1 whitespace-nowrap">{{ m.at }}</td><td>{{ t('inv_' + m.kind) }}</td>
+                                <td class="py-1 whitespace-nowrap">{{ m.at }}</td><td>{{ t(codeLabel('inv_' + m.kind)) }}</td>
                                 <td>{{ m.item }} × {{ n(m.units) }}<span v-if="m.serial" class="font-mono text-xs"> {{ m.serial }}</span></td>
                                 <td>{{ [m.staff, m.customer, m.supplier].filter(Boolean).join(' · ') || '—' }}<div v-if="m.note" class="text-xs text-muted-foreground">{{ m.note }}</div></td>
                             </tr>

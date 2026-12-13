@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
+import { codeLabel } from '@/lib/labels';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -50,7 +51,7 @@ const tone = (o: Onu) => (o.status === 'offline' ? 'destructive' : o.signal === 
                         <thead class="text-left text-muted-foreground"><tr><th class="py-1">{{ t('Name') }}</th><th>{{ t('Last read') }}</th><th class="text-right">ONU</th><th class="text-right">{{ t('Online') }}</th><th class="text-right">{{ t('Offline') }}</th><th class="text-right">{{ t('Weak signal') }}</th><th /></tr></thead>
                         <tbody>
                             <tr v-for="o in olts" :key="o.id" class="border-t align-top">
-                                <td class="py-1">{{ o.name }} <Badge :variant="o.status === 'up' ? 'secondary' : o.status === 'down' ? 'destructive' : 'outline'">{{ t('olt_' + o.status) }}</Badge>
+                                <td class="py-1">{{ o.name }} <Badge :variant="o.status === 'up' ? 'secondary' : o.status === 'down' ? 'destructive' : 'outline'">{{ t(codeLabel('olt_' + o.status)) }}</Badge>
                                     <div class="text-xs text-muted-foreground">{{ o.host }}:{{ o.port }}<span v-if="o.vendor"> · {{ o.vendor }}</span><span v-if="o.pop"> · {{ o.pop }}</span><span v-if="!o.is_active"> · {{ t('stopped') }}</span></div>
                                     <div v-if="o.last_error" class="text-xs text-destructive">{{ o.last_error }}</div></td>
                                 <td>{{ o.last_polled_at ?? '—' }}</td>

@@ -24,7 +24,7 @@ const csvUrl = computed(() => '/payments.csv?' + new URLSearchParams({ tenant: S
         <Card>
             <CardHeader>
                 <CardTitle class="text-base">ISP payments</CardTitle>
-                <p class="text-sm text-muted-foreground">Every subscription payment recorded, newest first. Times are UTC. Showing the latest 300 of {{ totals.count }}, worth {{ taka(totals.amount_minor) }}.</p>
+                <p class="text-sm text-muted-foreground">Every subscription payment recorded, newest first. Times are UTC. {{ totals.count }} in total, worth {{ taka(totals.amount_minor) }}; at most the latest 300 are listed.</p>
             </CardHeader>
             <CardContent class="space-y-3 text-sm">
                 <form class="flex flex-wrap items-end gap-2" @submit.prevent="apply">

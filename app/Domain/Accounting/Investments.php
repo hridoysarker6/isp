@@ -8,7 +8,6 @@ use App\Domain\Billing\BusinessClock;
 use App\Domain\Ledger\Dto\JournalData;
 use App\Domain\Ledger\Dto\JournalLineData as L;
 use App\Domain\Ledger\LedgerService;
-use App\Domain\Ledger\Models\Journal;
 use App\Domain\Ledger\Money;
 use App\Domain\Payments\PaymentService;
 use App\Domain\Permissions\AuditLogger;
@@ -127,8 +126,7 @@ final class Investments
             if ($r->status !== 'approved' || $r->journal_id === null) {
                 throw new PermissionException('Only an approved purchase can be cancelled.');
             }
-            $journal = Journal::query()->whereKey((int) $r->journal_id)->firstOrFail();
-            $this->ledger->reverse($journal, "investment-void:{$id}", 'Purchase cancelled: '.$reason, $actorId);
+            $this->ledger->reverseById((int) $r->journal_id, "investment-void:{$id}", 'Purchase cancelled: '.$reason, $actorId);
             DB::connection('tenant')->table('investments')->where('id', $id)->update(['status' => 'void', 'decision_note' => mb_substr($reason, 0, 255)]);
             $this->audit->record($actorId, 'investment.voided', 'allowed', 'investment', $id, meta: ['reason' => $reason, 'amount_minor' => (int) $r->amount_minor]);
         });

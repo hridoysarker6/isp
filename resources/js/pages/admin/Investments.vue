@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { useI18n } from '@/lib/i18n';
+import { codeLabel } from '@/lib/labels';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -64,7 +65,7 @@ const tone = (s: string) => (s === 'approved' ? 'secondary' : s === 'pending' ? 
                 <CardContent>
                     <form class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="save">
                         <label class="space-y-1"><span>{{ t('Kind') }}</span>
-                            <select v-model="form.asset_type" class="w-full rounded-md border bg-background px-2 py-2"><option v-for="k in types" :key="k" :value="k">{{ t('asset_' + k) }}</option></select></label>
+                            <select v-model="form.asset_type" class="w-full rounded-md border bg-background px-2 py-2"><option v-for="k in types" :key="k" :value="k">{{ t(codeLabel('asset_' + k)) }}</option></select></label>
                         <label class="space-y-1 sm:col-span-2"><span>{{ t('Name') }}</span><Input v-model="form.name" maxlength="120" required /><InputError :message="errors.name" /></label>
                         <label class="space-y-1"><span>{{ t('Quantity') }}</span><Input v-model="form.quantity" type="number" min="1" required /></label>
                         <label class="space-y-1"><span>{{ t('Total price') }} (৳)</span><Input v-model="form.amount" type="number" step="0.01" min="0.01" required /><InputError :message="errors.amount" /></label>
@@ -90,7 +91,7 @@ const tone = (s: string) => (s === 'approved' ? 'secondary' : s === 'pending' ? 
                     <div v-if="summary.by_type.length">
                         <h3 class="mb-2 font-medium">{{ t('By kind') }}</h3>
                         <div v-for="c in summary.by_type" :key="c.type" class="mb-1 flex items-center gap-2">
-                            <span class="w-32 truncate">{{ t('asset_' + c.type) }} ({{ n(c.items) }})</span>
+                            <span class="w-32 truncate">{{ t(codeLabel('asset_' + c.type)) }} ({{ n(c.items) }})</span>
                             <div class="h-3 flex-1 rounded bg-muted"><div class="h-3 rounded bg-primary" :style="{ width: (c.amount_minor / maxType) * 100 + '%' }" /></div>
                             <span class="w-28 text-right">{{ money(c.amount_minor) }}</span>
                         </div>
@@ -115,7 +116,7 @@ const tone = (s: string) => (s === 'approved' ? 'secondary' : s === 'pending' ? 
                 <CardContent class="space-y-3 text-sm">
                     <form class="flex flex-wrap items-end gap-2" @submit.prevent="apply">
                         <select v-model="filter.status" class="rounded-md border bg-background px-2 py-2"><option value="">{{ t('Any status') }}</option><option value="pending">{{ t('pending') }}</option><option value="approved">{{ t('approved') }}</option><option value="rejected">{{ t('rejected') }}</option><option value="void">{{ t('void') }}</option></select>
-                        <select v-model="filter.type" class="rounded-md border bg-background px-2 py-2"><option value="">{{ t('All kinds') }}</option><option v-for="k in types" :key="k" :value="k">{{ t('asset_' + k) }}</option></select>
+                        <select v-model="filter.type" class="rounded-md border bg-background px-2 py-2"><option value="">{{ t('All kinds') }}</option><option v-for="k in types" :key="k" :value="k">{{ t(codeLabel('asset_' + k)) }}</option></select>
                         <select v-model="filter.zone" class="rounded-md border bg-background px-2 py-2"><option value="">{{ t('All zones') }}</option><option v-for="z in zones" :key="z.id" :value="z.id">{{ z.name }}</option></select>
                         <Button type="submit" variant="outline">{{ t('Show') }}</Button>
                     </form>
@@ -125,7 +126,7 @@ const tone = (s: string) => (s === 'approved' ? 'secondary' : s === 'pending' ? 
                         <tbody>
                             <tr v-for="r in list.rows" :key="r.id" class="border-t align-top">
                                 <td class="py-1">{{ r.date }}</td>
-                                <td>{{ r.name }} × {{ n(r.quantity) }}<div class="text-xs text-muted-foreground">{{ t('asset_' + r.type) }}<span v-if="r.supplier"> · {{ r.supplier }}</span></div><div v-if="r.note" class="text-xs text-muted-foreground">{{ r.note }}</div></td>
+                                <td>{{ r.name }} × {{ n(r.quantity) }}<div class="text-xs text-muted-foreground">{{ t(codeLabel('asset_' + r.type)) }}<span v-if="r.supplier"> · {{ r.supplier }}</span></div><div v-if="r.note" class="text-xs text-muted-foreground">{{ r.note }}</div></td>
                                 <td>{{ [r.zone, r.pop, r.router].filter(Boolean).join(' / ') || '—' }}</td>
                                 <td>{{ r.account }}</td>
                                 <td class="text-right">{{ money(r.amount_minor) }}</td>
