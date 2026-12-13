@@ -11,5 +11,6 @@ final readonly class ProvisioningInput
         public string $adminName,
         public string $adminEmail,
         public string $adminPasswordHash,
+        public ?string $adminPhone = null,
     ) {}
 }

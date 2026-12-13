@@ -19,6 +19,7 @@ class MeController extends Controller
         return response()->json(['data' => [
             'name' => $user?->name,
             'email' => $user?->email,
+            'phone' => $user?->getAttribute('phone'),
             'roles' => $resolver->roleCodes($id),
             'abilities' => ['can_manage_users' => $resolver->check($id, 'users.manage', readOnly: true)->allowed()],
         ]]);

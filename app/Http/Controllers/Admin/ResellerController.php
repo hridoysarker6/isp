@@ -10,6 +10,7 @@ use App\Domain\Reseller\ResellerLogins;
 use App\Domain\Reseller\Resellers;
 use App\Domain\Reseller\ResellerWallet;
 use App\Http\Controllers\Controller;
+use App\Rules\BangladeshMobile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -104,8 +105,8 @@ class ResellerController extends Controller
 
     public function loginAdd(Request $request, int $reseller): RedirectResponse
     {
-        $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:190'], 'role' => ['required', Rule::in(['owner', 'staff'])], 'password' => ['required', 'string', Password::defaults()]]);
-        $this->logins->add($this->actor($request), $reseller, $d['name'], $d['email'], $d['role'], $d['password']);
+        $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'phone' => ['required', 'string', 'max:20', new BangladeshMobile], 'email' => ['nullable', 'email', 'max:190'], 'role' => ['required', Rule::in(['owner', 'staff'])], 'password' => ['required', 'string', Password::defaults()]]);
+        $this->logins->add($this->actor($request), $reseller, $d['name'], $d['email'] ?? null, $d['role'], $d['password'], $d['phone']);
 
         return back()->with('status', 'Login created. They must change the password when they first sign in.');
     }

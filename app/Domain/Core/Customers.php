@@ -9,6 +9,7 @@ use App\Domain\Permissions\AuditLogger;
 use App\Domain\Permissions\Authorizer;
 use App\Domain\Permissions\FieldMask;
 use App\Domain\Permissions\PermissionException;
+use App\Domain\Permissions\PermissionResolver;
 use App\Domain\Permissions\ScopedQuery;
 use App\Domain\Settings\SettingsResolver;
 use Carbon\CarbonImmutable;
@@ -31,6 +32,7 @@ final class Customers
         private readonly TenantCipher $cipher,
         private readonly ClockInterface $clock,
         private readonly FieldMask $mask,
+        private readonly PermissionResolver $resolver,
     ) {}
 
     /**
@@ -216,11 +218,15 @@ final class Customers
         $more = $rows->count() > $limit;
         $rows = $rows->take($limit);
 
+        $masked = $this->phoneMaskedFor($actorId);
+        $extra = $this->listExtras(array_values(array_map(intval(...), $rows->pluck('id')->all())));
+
         return [
             'data' => $rows->map(fn ($c): array => [
-                'id' => (int) $c->id, 'code' => $c->code, 'name' => $c->name, 'phone' => FieldMask::phone((string) $c->phone),
+                'id' => (int) $c->id, 'code' => $c->code, 'name' => $c->name,
+                'phone' => $masked ? FieldMask::phone((string) $c->phone) : (string) $c->phone, 'phone_masked' => $masked,
                 'area' => $c->area, 'status' => $c->status, 'joined_at' => $c->joined_at,
-            ])->values()->all(),
+            ] + ($extra[(int) $c->id] ?? ['connection' => null, 'connections' => 0, 'owed_minor' => 0, 'wallet_minor' => 0]))->values()->all(),
             'next_cursor' => $more && $rows->last() !== null ? (int) $rows->last()->id : null,
         ];
     }
@@ -247,6 +253,63 @@ final class Customers
         $out = ['total' => $count(null)];
         foreach (self::CARDS as $card) {
             $out[$card] = $count($card);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Whether this person sees phone numbers part-hidden in lists (`ui.mask_phone_for_roles`, docs/13 §৫). Someone with any role
+     * in that list gets the masked form; everyone else sees the full number so they can call or message straight from the list.
+     */
+    public function phoneMaskedFor(int $actorId): bool
+    {
+        $roles = $this->settings->get('ui.mask_phone_for_roles');
+        $roles = is_array($roles) ? array_filter($roles, is_string(...)) : [];
+
+        return array_intersect($this->resolver->roleCodes($actorId), $roles) !== [];
+    }
+
+    /**
+     * What the list needs to act on a customer without opening them: the main line (first one not terminated), how many
+     * lines, what they owe and hold in the wallet. Three queries for the whole page, not three per row.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{connection: array{id: int, pppoe_username: ?string, package: string, package_id: int, status: string, service_level: string, expires_on: ?string, billing_type: string, blocked: bool, promise_until: ?string}|null, connections: int, owed_minor: int, wallet_minor: int}>
+     */
+    private function listExtras(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $db = DB::connection('tenant');
+        $lines = $db->table('connections')->join('packages', 'packages.id', '=', 'connections.package_id')->whereIn('connections.customer_id', $ids)
+            ->orderByRaw("connections.status = 'terminated'")->orderBy('connections.id')
+            ->get(['connections.id', 'connections.customer_id', 'connections.pppoe_username', 'packages.name as package', 'connections.package_id', 'connections.status',
+                'connections.service_level', 'connections.expires_on', 'connections.billing_type']);
+        $lineIds = $lines->pluck('id')->all();
+        $blocked = $lineIds === [] ? [] : $db->table('connection_holds')->whereIn('connection_id', $lineIds)->whereNull('cleared_at')->where('reason_code', 'manual_admin')
+            ->pluck('connection_id')->map(fn ($id): int => (int) $id)->all();
+        $promises = $lineIds === [] ? collect() : $db->table('promises')->whereIn('connection_id', $lineIds)->where('status', 'active')->pluck('promised_until', 'connection_id');
+        $balances = $db->table('party_balances')->join('ledger_accounts', 'ledger_accounts.id', '=', 'party_balances.account_id')
+            ->whereIn('ledger_accounts.code', ['AR_CUSTOMER', 'CUSTOMER_WALLET'])->where('party_balances.party_type', 'customer')->whereIn('party_balances.party_id', $ids)
+            ->get(['ledger_accounts.code', 'party_balances.party_id', 'party_balances.balance_minor']);
+
+        $out = [];
+        foreach ($ids as $id) {
+            $mine = $lines->where('customer_id', $id);
+            $main = $mine->first();
+            $out[$id] = [
+                'connection' => $main === null ? null : [
+                    'id' => (int) $main->id, 'pppoe_username' => $main->pppoe_username, 'package' => (string) $main->package, 'package_id' => (int) $main->package_id,
+                    'status' => (string) $main->status, 'service_level' => (string) $main->service_level, 'expires_on' => $main->expires_on,
+                    'billing_type' => (string) $main->billing_type, 'blocked' => in_array((int) $main->id, $blocked, true),
+                    'promise_until' => isset($promises[$main->id]) ? (string) $promises[$main->id] : null,
+                ],
+                'connections' => $mine->count(),
+                'owed_minor' => (int) $balances->where('party_id', $id)->where('code', 'AR_CUSTOMER')->sum('balance_minor'),
+                'wallet_minor' => (int) $balances->where('party_id', $id)->where('code', 'CUSTOMER_WALLET')->sum('balance_minor'),
+            ];
         }
 
         return $out;

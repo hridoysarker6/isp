@@ -30,7 +30,7 @@ class CollectorController extends Controller
             'collectors' => $this->collectors->list($actor),
             'settlements' => $this->collectors->pendingSettlements($actor),
             'candidates' => $db->table('users')->join('user_roles', 'user_roles.user_id', '=', 'users.id')->join('roles', 'roles.id', '=', 'user_roles.role_id')->where('roles.code', 'collector')
-                ->where('users.status', 'active')->whereNotIn('users.id', $enrolled)->get(['users.id', 'users.name', 'users.email'])->map(fn ($r): array => (array) $r)->all(),
+                ->where('users.status', 'active')->whereNotIn('users.id', $enrolled)->get(['users.id', 'users.name', 'users.email', 'users.phone'])->map(fn ($r): array => ['id' => $r->id, 'name' => $r->name, 'contact' => (string) ($r->phone ?: $r->email)])->all(),
             'accounts' => $db->table('money_accounts')->where('is_active', true)->whereIn('kind', ['cash_drawer', 'bank'])->orderBy('code')->get(['id', 'code', 'name'])->map(fn ($r): array => (array) $r)->all(),
         ]);
     }

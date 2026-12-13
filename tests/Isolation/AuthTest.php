@@ -168,9 +168,9 @@ it('updates the profile and keeps emails unique within the tenant', function () 
     addUser($this->a, 'other@a.test');
     $session = [EnsureSessionIsValid::SESSION_TENANT => $this->a->uuid];
 
-    $this->actingAs($user)->withSession($session)->patch(hostUrl('auth-a', 'settings/profile'), ['name' => 'New Name', 'email' => 'other@a.test'])
+    $this->actingAs($user)->withSession($session)->patch(hostUrl('auth-a', 'settings/profile'), ['name' => 'New Name', 'phone' => '01833333333', 'email' => 'other@a.test'])
         ->assertSessionHasErrors('email');
-    $this->actingAs($user)->withSession($session)->patch(hostUrl('auth-a', 'settings/profile'), ['name' => 'New Name', 'email' => 'staff@a.test'])
+    $this->actingAs($user)->withSession($session)->patch(hostUrl('auth-a', 'settings/profile'), ['name' => 'New Name', 'phone' => '01833333333', 'email' => 'staff@a.test'])
         ->assertSessionHasNoErrors();
     // the same email may exist in another tenant
     addUser($this->b, 'staff@a.test');

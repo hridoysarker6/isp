@@ -207,7 +207,7 @@ final class IspStory
             : ['accountant' => 'Asma Accountant', 'support' => 'Sumon Support'];
         foreach ($staff as $login => $name) {
             $this->stepUp($this->owner);
-            $this->users[$login] = (int) app(UserAdministration::class)->create($this->owner, $name, "{$login}@{$slug}.isp.test", rtrim($login, '2'), $this->password)['id'];
+            $this->users[$login] = (int) app(UserAdministration::class)->create($this->owner, $name, "{$login}@{$slug}.isp.test", rtrim($login, '2'), $this->password, sprintf('017110000%02d', count($this->users) + 1))['id'];
         }
         app(Messaging::class)->topUp($this->owner, 5000);
     }
@@ -379,9 +379,9 @@ final class IspStory
             $resellers->setRate($this->owner, $city, $this->packages[$code], $wholesale + 2_000);
         }
         $this->stepUp($this->owner);
-        $this->users['reseller'] = app(ResellerLogins::class)->add($this->owner, $net, 'Nasir (Net Point)', "reseller@{$slug}.isp.test", 'owner', $this->password)['id'];
+        $this->users['reseller'] = app(ResellerLogins::class)->add($this->owner, $net, 'Nasir (Net Point)', "reseller@{$slug}.isp.test", 'owner', $this->password, '01712000001')['id'];
         $this->stepUp($this->owner);
-        app(ResellerLogins::class)->add($this->owner, $net, 'Net Point counter boy', "reseller.staff@{$slug}.isp.test", 'staff', $this->password);
+        app(ResellerLogins::class)->add($this->owner, $net, 'Net Point counter boy', "reseller.staff@{$slug}.isp.test", 'staff', $this->password, '01712000002');
         DB::connection('tenant')->table('users')->whereIn('email', ["reseller@{$slug}.isp.test", "reseller.staff@{$slug}.isp.test"])->update(['must_change_password' => false]);
 
         $wallet = app(ResellerWallet::class);

@@ -38,7 +38,7 @@ Padma-র পাতায় উদাহরণ হিসেবে ১০টা 
 | `surma.isp.test` | subscription past due (grace চলছে) | ৮ জন গ্রাহক |
 | `teesta.isp.test` | read-only (টাকা দেয়নি) | ৮ জন গ্রাহক, লেখা বন্ধ |
 
-প্রতিটাতে মালিক: `owner@<slug>.isp.test`
+প্রতিটাতে মালিক: `owner@<slug>.isp.test` অথবা মোবাইল `01710000001` (padma), `…02` (meghna), `…03` (surma), `…04` (teesta)। Login-এর ঘরে email বা মোবাইল দুটোই চলে। (এই নম্বরগুলো `demo:seed --fresh` দিলে বসে।)
 
 ## Padma-র login
 

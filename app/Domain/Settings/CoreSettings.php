@@ -95,6 +95,7 @@ final class CoreSettings
             new SettingDefinition('package_change.min_interval_days', 'int', 0, [S::Tenant], min: 0, max: 365),
             new SettingDefinition('package_change.block_when_overdue', 'bool', true, [S::Tenant]),
             new SettingDefinition('ui.numerals', 'enum', 'en', [S::Tenant, S::User], ['bn', 'en']),
+            new SettingDefinition('ui.mask_phone_for_roles', 'json', ['operator'], [S::Tenant]),
             new SettingDefinition('branding.accent', 'enum', 'teal', [S::Tenant, S::Reseller], ['indigo', 'blue', 'teal', 'green', 'purple', 'magenta', 'orange', 'slate']),
             new SettingDefinition('api.rate_limit_per_min', 'int', 120, [S::Tenant], min: 10, max: 6000),
             new SettingDefinition('branding.display_name', 'string', '', [S::Tenant], min: 0, max: 80),

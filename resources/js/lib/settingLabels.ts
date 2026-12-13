@@ -80,6 +80,7 @@ export const SETTING_LABELS: Record<string, string> = {
     "package_change.min_interval_days": "Days between two changes",
     "package_change.block_when_overdue": "No change while a bill is overdue",
     "ui.numerals": "Digits",
+    "ui.mask_phone_for_roles": "Roles that see phone numbers part-hidden in lists",
     "branding.accent": "Main colour",
     "branding.display_name": "Name shown on screens",
     "branding.logo_url": "Logo address",

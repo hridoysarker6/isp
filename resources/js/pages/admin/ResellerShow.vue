@@ -14,7 +14,7 @@ interface Reseller { id: number; code: string; name: string; status: string; pho
 interface Rate { package_id: number; name: string; price_minor: number; wholesale_price_minor: number }
 interface Conn { id: number; code: string; name: string; pppoe_username: string | null; expires_on: string | null; service_level: string; package: string; price_minor: number; wholesale_minor: number | null }
 interface Topup { id: number; amount_minor: number; method: string; trx_id: string | null; status: string; source: string; money_account_id: number | null; requested_by: number; note: string | null; created_at: string }
-interface Login { id: number; name: string; email: string; status: string; role: string }
+interface Login { id: number; name: string; email: string | null; phone: string | null; status: string; role: string }
 interface Line { journal_id: number; type: string; memo: string | null; at: string; delta_minor: number; balance_minor: number }
 const props = defineProps<{
     reseller: Reseller; balance_minor: number; rates: Rate[]; packages: { id: number; name: string; price_minor: number }[]; connections: Conn[];
@@ -47,7 +47,7 @@ const doTopup = () => topup.post(route('admin.resellers.topup', { reseller: prop
 const receivedIn = ref<number | string>(props.money_accounts[0]?.id ?? '');
 const decide = (name: string, id: number) => router.post(route(name, { topup: id }), { money_account_id: receivedIn.value }, { preserveScroll: true });
 
-const login = useForm({ name: '', email: '', role: 'owner', password: '' });
+const login = useForm({ name: '', phone: '', email: '', role: 'owner', password: '' });
 const addLogin = () => login.post(route('admin.resellers.login.add', { reseller: props.reseller.id }), { preserveScroll: true, onSuccess: () => login.reset() });
 const setLogin = (id: number, active: boolean) => router.patch(route('admin.resellers.login.active', { reseller: props.reseller.id, user: id }), { active }, { preserveScroll: true });
 const resetLogin = (id: number) => {
@@ -132,16 +132,16 @@ const low = computed(() => props.reseller.low_balance_minor > 0 && props.balance
                     <p class="text-sm text-muted-foreground">{{ t('The reseller\'s own people sign in at the same address as staff and land on their own screen. They never see anything else of the ISP.') }}</p>
                     <ul class="divide-y text-sm">
                         <li v-for="u in logins" :key="u.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
-                            <span>{{ u.name }} <span class="text-muted-foreground">{{ u.email }}</span> <Badge variant="secondary">{{ u.role }}</Badge> <Badge v-if="u.status !== 'active'" variant="destructive">{{ t(String(u.status)) }}</Badge></span>
+                            <span>{{ u.name }} <span class="text-muted-foreground">{{ u.phone || u.email }}</span> <Badge variant="secondary">{{ u.role }}</Badge> <Badge v-if="u.status !== 'active'" variant="destructive">{{ t(String(u.status)) }}</Badge></span>
                             <span class="flex gap-1"><Button size="sm" variant="outline" @click="setLogin(u.id, u.status !== 'active')">{{ u.status === 'active' ? t('Disable') : t('Enable') }}</Button><Button size="sm" variant="ghost" @click="resetLogin(u.id)">{{ t('Reset password') }}</Button></span>
                         </li>
                     </ul>
                     <form class="grid gap-2 md:grid-cols-5" @submit.prevent="addLogin">
-                        <Input v-model="login.name" :placeholder="t('Name')" required /><Input v-model="login.email" type="email" :placeholder="t('Email')" required />
+                        <Input v-model="login.name" :placeholder="t('Name')" required /><Input v-model="login.phone" type="tel" :placeholder="t('Mobile number')" required /><Input v-model="login.email" type="email" :placeholder="t('Email address (optional)')" />
                         <select v-model="login.role" class="rounded-md border bg-background px-2 text-sm"><option value="owner">{{ t('owner') }}</option><option value="staff">{{ t('staff') }}</option></select>
                         <Input v-model="login.password" type="password" autocomplete="new-password" :placeholder="t('Temporary password (8+)')" required /><Button size="sm">{{ t('Add login') }}</Button>
                     </form>
-                    <InputError :message="login.errors.email || login.errors.password || login.errors.name" />
+                    <InputError :message="login.errors.phone || login.errors.email || login.errors.password || login.errors.name" />
                 </CardContent>
             </Card>
             <div class="grid gap-6 md:grid-cols-2">

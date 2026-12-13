@@ -24,29 +24,40 @@ final class UserAdministration
         private readonly AuditLogger $audit,
         private readonly ClockInterface $clock,
         private readonly Entitlements $entitlements,
+        private readonly LoginIdentifier $identifiers,
     ) {}
 
     /** @return array<string, mixed> */
-    public function create(int $actorId, string $name, string $email, string $roleCode, string $temporaryPassword): array
+    public function create(int $actorId, string $name, ?string $email, string $roleCode, string $temporaryPassword, ?string $phone = null): array
     {
         $this->authorizer->ensure($actorId, 'users.manage');
-        $email = mb_strtolower(trim($email));
-        if (TenantUser::query()->where('email', $email)->exists()) {
-            throw new PermissionException('That email is already used in this ISP.');
-        }
+        ['phone' => $phone, 'email' => $email] = $this->identifiers->check($phone, $email);
         $this->entitlements->ensureRoom('staff', TenantUser::query()->where('status', 'active')->count());
 
-        return DB::connection('tenant')->transaction(function () use ($actorId, $name, $email, $roleCode, $temporaryPassword): array {
+        return DB::connection('tenant')->transaction(function () use ($actorId, $name, $email, $phone, $roleCode, $temporaryPassword): array {
             $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
             $id = (int) DB::connection('tenant')->table('users')->insertGetId([
-                'name' => $name, 'email' => $email, 'password' => Hash::make($temporaryPassword),
+                'name' => $name, 'email' => $email, 'phone' => $phone, 'password' => Hash::make($temporaryPassword),
                 'status' => 'active', 'must_change_password' => true, 'created_at' => $now, 'updated_at' => $now,
             ]);
             $this->roles->assignRole($actorId, $id, $roleCode, [['type' => 'all']]);
             $this->audit->record($actorId, 'user.created', 'allowed', 'user', $id, via: 'web', meta: ['role' => $roleCode]);
 
-            return ['id' => $id, 'email' => $email];
+            return ['id' => $id, 'email' => $email, 'phone' => $phone];
         });
+    }
+
+    /** The number a colleague signs in with; also how older accounts get one. */
+    public function setPhone(int $actorId, int $targetId, string $phone): void
+    {
+        $this->authorizer->ensure($actorId, 'users.manage');
+        if ($actorId !== $targetId) {
+            $this->assertCanManage($actorId, $targetId);
+        }
+        $user = TenantUser::query()->find($targetId) ?? throw new PermissionException('Unknown user.');
+        $clean = $this->identifiers->check($phone, $user->email, $targetId)['phone'] ?? throw new PermissionException('A mobile number is needed to sign in.');
+        DB::connection('tenant')->table('users')->where('id', $targetId)->update(['phone' => $clean]);
+        $this->audit->record($actorId, 'user.phone_changed', 'allowed', 'user', $targetId, via: 'web');
     }
 
     public function setStatus(int $actorId, int $targetId, bool $active): void
@@ -98,7 +109,7 @@ final class UserAdministration
         $scopes = $db->table('user_scopes')->get()->groupBy(fn ($s): string => $s->user_id.':'.$s->role_id);
 
         return $db->table('users')->orderBy('name')->get()->map(fn ($u): array => [
-            'id' => (int) $u->id, 'name' => $u->name, 'email' => $u->email, 'status' => $u->status,
+            'id' => (int) $u->id, 'name' => $u->name, 'email' => $u->email, 'phone' => $u->phone, 'status' => $u->status,
             'last_login_at' => $u->last_login_at,
             'roles' => ($roles[$u->id] ?? collect())->map(fn ($r): array => [
                 'code' => $r->code, 'name' => $r->name,

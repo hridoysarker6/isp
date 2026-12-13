@@ -34,7 +34,8 @@ const user = page.props.auth.user as User;
 
 const form = useForm({
     name: user.name,
-    email: user.email,
+    email: user.email ?? '',
+    phone: user.phone ?? '',
 });
 
 const submit = () => {
@@ -50,7 +51,7 @@ const submit = () => {
 
         <SettingsLayout>
             <div class="flex flex-col space-y-6">
-                <HeadingSmall :title="t('Profile information')" :description="t('Update your name and email address')" />
+                <HeadingSmall :title="t('Profile information')" :description="t('Update your name, mobile number and email')" />
 
                 <form @submit.prevent="submit" class="space-y-6">
                     <div class="grid gap-2">
@@ -60,14 +61,19 @@ const submit = () => {
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="email">{{ t('Email address') }}</Label>
+                        <Label for="phone">{{ t('Mobile number') }}</Label>
+                        <Input id="phone" type="tel" class="mt-1 block w-full" v-model="form.phone" required autocomplete="tel" placeholder="01712345678" />
+                        <InputError class="mt-2" :message="form.errors.phone" />
+                    </div>
+
+                    <div class="grid gap-2">
+                        <Label for="email">{{ t('Email address (optional)') }}</Label>
                         <Input
                             id="email"
                             type="email"
                             class="mt-1 block w-full"
                             v-model="form.email"
-                            required
-                            autocomplete="username"
+                            autocomplete="email"
                             :placeholder="t('Email address')"
                         />
                         <InputError class="mt-2" :message="form.errors.email" />

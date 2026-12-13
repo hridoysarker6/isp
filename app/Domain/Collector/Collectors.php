@@ -41,9 +41,9 @@ final class Collectors
         $counts = $db->table('collector_assignments')->selectRaw('collector_user_id, count(*) as n')->groupBy('collector_user_id')->pluck('n', 'collector_user_id');
 
         return array_values($db->table('collectors')->join('users', 'users.id', '=', 'collectors.user_id')->orderBy('users.name')
-            ->get(['collectors.user_id', 'collectors.money_account_id', 'collectors.cash_limit_minor', 'collectors.status', 'users.name', 'users.email'])
+            ->get(['collectors.user_id', 'collectors.money_account_id', 'collectors.cash_limit_minor', 'collectors.status', 'users.name', 'users.email', 'users.phone'])
             ->map(fn (stdClass $c): array => [
-                'user_id' => (int) $c->user_id, 'name' => (string) $c->name, 'email' => (string) $c->email, 'status' => (string) $c->status,
+                'user_id' => (int) $c->user_id, 'name' => (string) $c->name, 'contact' => (string) ($c->phone ?: $c->email), 'status' => (string) $c->status,
                 'cash_limit_minor' => (int) $c->cash_limit_minor, 'cash_minor' => $this->cashOnHand((int) $c->money_account_id), 'customers' => (int) ($counts[$c->user_id] ?? 0),
             ])->all());
     }
@@ -127,11 +127,11 @@ final class Collectors
     {
         $this->authorizer->ensure($actorId, 'collectors.manage', readOnly: true);
         $db = DB::connection('tenant');
-        $c = $db->table('collectors')->join('users', 'users.id', '=', 'collectors.user_id')->where('collectors.user_id', $userId)->first(['collectors.*', 'users.name', 'users.email'])
+        $c = $db->table('collectors')->join('users', 'users.id', '=', 'collectors.user_id')->where('collectors.user_id', $userId)->first(['collectors.*', 'users.name', 'users.email', 'users.phone'])
             ?? throw new PermissionException('Unknown collector.');
 
         return [
-            'collector' => ['user_id' => (int) $c->user_id, 'name' => (string) $c->name, 'email' => (string) $c->email, 'status' => (string) $c->status, 'cash_limit_minor' => (int) $c->cash_limit_minor],
+            'collector' => ['user_id' => (int) $c->user_id, 'name' => (string) $c->name, 'contact' => (string) ($c->phone ?: $c->email), 'status' => (string) $c->status, 'cash_limit_minor' => (int) $c->cash_limit_minor],
             'cash_minor' => $this->cashOnHand((int) $c->money_account_id),
             'customers' => $db->table('collector_assignments')->join('customers', 'customers.id', '=', 'collector_assignments.customer_id')->where('collector_user_id', $userId)->orderBy('customers.code')
                 ->get(['customers.id', 'customers.code', 'customers.name', 'collector_assignments.route'])->map(fn (stdClass $r): array => (array) $r)->all(),

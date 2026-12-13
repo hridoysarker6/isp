@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Auth\TenantUser;
 use App\Domain\Permissions\PermissionResolver;
+use App\Domain\Reports\Analytics;
 use App\Domain\Reseller\ResellerPortal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Psr\Clock\ClockInterface;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, ClockInterface $clock, ResellerPortal $portal, PermissionResolver $resolver): Response|RedirectResponse
+    public function __invoke(Request $request, ClockInterface $clock, ResellerPortal $portal, PermissionResolver $resolver, Analytics $analytics): Response|RedirectResponse
     {
         if ($portal->membership((int) $request->user()?->getAuthIdentifier()) !== null) {
             return redirect()->route('reseller.portal');
@@ -33,8 +34,17 @@ class DashboardController extends Controller
         }
 
         $db = DB::connection('tenant');
+        $can = fn (string $permission): bool => $resolver->check($me, $permission, readOnly: true)->allowed();
 
         return Inertia::render('Dashboard', [
+            'overview' => $analytics->overview($me),
+            'glance' => $analytics->glance($me),
+            'network' => $can('routers.view') ? [
+                'up' => $db->table('routers')->where('status', 'up')->count(),
+                'down' => $db->table('routers')->where('status', 'down')->count(),
+                'total' => $db->table('routers')->count(),
+            ] : null,
+            'unmatched' => $can('unmatched.view') ? $db->table('incoming_payments')->where('status', 'unmatched')->count() : null,
             'stats' => [
                 'staff' => TenantUser::query()->where('status', 'active')->count(),
                 'roles' => $db->table('roles')->count(),

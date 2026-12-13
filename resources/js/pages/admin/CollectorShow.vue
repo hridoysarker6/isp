@@ -12,7 +12,7 @@ import { computed } from 'vue';
 
 interface Settlement { id: number; submitted_minor: number; difference_minor: number; status: string; submitted_at: string }
 const props = defineProps<{
-    collector: { user_id: number; name: string; email: string; status: string; cash_limit_minor: number }; cash_minor: number;
+    collector: { user_id: number; name: string; contact: string; status: string; cash_limit_minor: number }; cash_minor: number;
     customers: { id: number; code: string; name: string; route: string | null }[]; settlements: Settlement[];
 }>();
 
@@ -37,7 +37,7 @@ const release = (id: number) => router.delete(route('admin.collectors.release', 
             <p v-if="flash" class="rounded-md border p-3 text-sm">{{ flash }}</p>
             <InputError :message="errors.user" />
             <Card>
-                <CardHeader><CardTitle class="flex items-center gap-2 text-base">{{ collector.name }} <span class="text-xs font-normal text-muted-foreground">{{ collector.email }}</span><Badge :variant="collector.status === 'active' ? 'secondary' : 'destructive'">{{ t(collector.status) }}</Badge></CardTitle></CardHeader>
+                <CardHeader><CardTitle class="flex items-center gap-2 text-base">{{ collector.name }} <span class="text-xs font-normal text-muted-foreground">{{ collector.contact }}</span><Badge :variant="collector.status === 'active' ? 'secondary' : 'destructive'">{{ t(collector.status) }}</Badge></CardTitle></CardHeader>
                 <CardContent class="space-y-3">
                     <p class="text-sm">{{ t('Cash held') }}: <span class="font-mono text-lg font-bold">{{ money(cash_minor) }}</span></p>
                     <form class="flex flex-wrap items-center gap-2" @submit.prevent="save">

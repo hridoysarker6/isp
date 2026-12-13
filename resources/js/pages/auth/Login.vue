@@ -30,7 +30,7 @@ const submit = () => {
 </script>
 
 <template>
-    <AuthBase :title="t('Log in to your account')" :description="t('Enter your email and password below to log in')">
+    <AuthBase :title="t('Log in to your account')" :description="t('Enter your mobile number and password below to log in')">
         <Head :title="t('Log in')" />
 
         <div v-if="status" class="mb-4 text-center text-sm font-medium text-green-600">
@@ -40,16 +40,16 @@ const submit = () => {
         <form @submit.prevent="submit" class="flex flex-col gap-6">
             <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="email">{{ t('Email address') }}</Label>
+                    <Label for="email">{{ t('Mobile number or email') }}</Label>
                     <Input
                         id="email"
-                        type="email"
+                        type="text"
                         required
                         autofocus
                         tabindex="1"
-                        autocomplete="email"
+                        autocomplete="username"
                         v-model="form.email"
-                        placeholder="email@example.com"
+                        placeholder="01712345678"
                     />
                     <InputError :message="form.errors.email" />
                 </div>

@@ -157,10 +157,10 @@ it('cannot approve an application whose email was never confirmed', function () 
 });
 
 it('creates an ISP from the command line with the same steps', function () {
-    $this->artisan('tenant:create', ['name' => 'CLI Net', 'slug' => 'ap-cli', 'email' => 'boss@ap-cli.test', '--password' => 'long-enough-pass-1'])->assertSuccessful();
+    $this->artisan('tenant:create', ['name' => 'CLI Net', 'slug' => 'ap-cli', 'email' => 'boss@ap-cli.test', '--phone' => '01712345678', '--password' => 'long-enough-pass-1'])->assertSuccessful();
     $t = Tenant::query()->where('slug', 'ap-cli')->firstOrFail();
     expect($t->status)->toBe('active'); // no application, so no trial is started on the side
 
-    $this->artisan('tenant:create', ['name' => 'Again', 'slug' => 'ap-cli', 'email' => 'x@ap-cli.test', '--password' => 'long-enough-pass-1'])->assertFailed();
-    $this->artisan('tenant:create', ['name' => 'Short', 'slug' => 'ap-short', 'email' => 'x@ap-cli.test', '--password' => 'short'])->assertFailed();
+    $this->artisan('tenant:create', ['name' => 'Again', 'slug' => 'ap-cli', 'email' => 'x@ap-cli.test', '--phone' => '01712345679', '--password' => 'long-enough-pass-1'])->assertFailed();
+    $this->artisan('tenant:create', ['name' => 'Short', 'slug' => 'ap-short', 'email' => 'x@ap-cli.test', '--phone' => '01712345679', '--password' => 'short'])->assertFailed();
 });

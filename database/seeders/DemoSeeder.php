@@ -45,6 +45,9 @@ class DemoSeeder extends Seeder
         'teesta' => ['Teesta Online', 'starter'],
     ];
 
+    /** Each demo ISP's owner signs in with this number (password as everywhere). */
+    public const OWNER_PHONES = ['padma' => '01710000001', 'meghna' => '01710000002', 'surma' => '01710000003', 'teesta' => '01710000004'];
+
     private MockClock $clock;
 
     public bool $fresh = false;
@@ -129,7 +132,7 @@ class DemoSeeder extends Seeder
             };
             $this->setNow($born);
             $tenant = app(TenantRegistrar::class)->register($name, $slug,
-                new ProvisioningInput(Str::before($name, ' ').' Owner', "owner@{$slug}.isp.test", Hash::make(self::PASSWORD)))->refresh();
+                new ProvisioningInput(Str::before($name, ' ').' Owner', "owner@{$slug}.isp.test", Hash::make(self::PASSWORD), self::OWNER_PHONES[$slug]))->refresh();
             $sub = $subscriptions->start($tenant, $plans[$planCode]);
 
             // what each ISP's subscription looks like today

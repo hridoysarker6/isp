@@ -39,7 +39,8 @@ export interface SharedData {
 export interface User {
     id: number;
     name: string;
-    email: string;
+    email: string | null;
+    phone: string | null;
     avatar?: string;
 }
 

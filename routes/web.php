@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Operations\HealthController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ApprovalController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BillingController;
@@ -265,6 +266,7 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::post('users', [UserController::class, 'store'])->name('admin.users.store');
             Route::patch('users/{user}/status', [UserController::class, 'status'])->name('admin.users.status');
             Route::put('users/{user}/password', [UserController::class, 'resetPassword'])->name('admin.users.password');
+            Route::put('users/{user}/phone', [UserController::class, 'phone'])->whereNumber('user')->name('admin.users.phone');
             Route::post('users/{user}/roles', [UserController::class, 'assignRole'])->name('admin.users.roles.assign');
             Route::delete('users/{user}/roles/{role}', [UserController::class, 'revokeRole'])->name('admin.users.roles.revoke');
             Route::get('roles', [RoleController::class, 'index'])->name('admin.roles');
@@ -304,6 +306,8 @@ Route::middleware(['tenant', 'tenant.locale', 'readonly.guard', 'impersonation.g
             Route::post('billing/invoices/{invoice}/credit', [BillingController::class, 'credit'])->whereNumber('invoice')->name('admin.billing.credit');
             Route::post('billing/invoices/{invoice}/write-off', [BillingController::class, 'writeOff'])->whereNumber('invoice')->name('admin.billing.write-off');
             Route::get('reports', [BillingController::class, 'reports'])->name('admin.reports');
+            Route::get('analytics', [AnalyticsController::class, 'index'])->name('admin.analytics');
+            Route::get('analytics/csv', [AnalyticsController::class, 'csv'])->middleware('throttle:20,1')->name('admin.analytics.csv');
             Route::get('payments', [PaymentController::class, 'index'])->name('admin.payments');
             Route::post('payments', [PaymentController::class, 'receive'])->name('admin.payments.receive');
             Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->whereNumber('payment')->name('admin.payments.reverse');

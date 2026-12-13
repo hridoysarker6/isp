@@ -132,7 +132,13 @@ it('finds customers by name, phone, code or PPPoE username and writes status his
         $ids = fn (string $term) => array_column($c->search($this->ownerId, $term)['data'], 'code');
         expect($ids('karim'))->toBe(['C000001'])->and($ids('+8801712345678'))->toBe(['C000001'])
             ->and($ids('C000002'))->toBe(['C000002'])->and($ids('KARIM01'))->toBe(['C000001'])->and($ids('nobody'))->toBe([]);
-        expect($c->search($this->ownerId)['data'][0]['phone'])->not->toContain('1234567'); // masked in lists
+        // the full number is in the list so staff can call from it; only the roles in ui.mask_phone_for_roles see it part-hidden
+        $row = collect($c->search($this->ownerId)['data'])->firstWhere('code', 'C000001');
+        expect($row['phone'])->toBe('01712345678')->and($row['phone_masked'])->toBeFalse()
+            ->and($row['connection']['pppoe_username'])->toBe('karim01')->and($row['connection']['package'])->toBe('Home 5')->and($row['connections'])->toBe(1);
+        app(\App\Domain\Settings\SettingsService::class)->set('ui.mask_phone_for_roles', \App\Domain\Settings\ScopeType::Tenant, 0, ['owner']);
+        app(\App\Domain\Settings\SettingsResolver::class)->forget('ui.mask_phone_for_roles');
+        expect($c->search($this->ownerId)['data'][0]['phone'])->not->toContain('1234567')->and($c->search($this->ownerId)['data'][0]['phone_masked'])->toBeTrue();
 
         $c->setStatus($this->ownerId, $a['id'], 'active', 'installed');
         expect($c->show($this->ownerId, $a['id'])['history'][0]['to_status'])->toBe('active');

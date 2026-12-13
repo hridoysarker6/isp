@@ -49,7 +49,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => function () use ($request): ?array {
                     $u = $request->routeIs('central.*') ? Auth::guard('platform')->user() : $request->user();
 
-                    return $u === null ? null : ['id' => $u->getAuthIdentifier(), 'name' => $u->name, 'email' => $u->email];
+                    return $u === null ? null : ['id' => $u->getAuthIdentifier(), 'name' => $u->name, 'email' => $u->email, 'phone' => $u->getAttribute('phone')];
                 },
             ],
             // What this person may do at all; the menu hides the rest (the server still enforces every action).

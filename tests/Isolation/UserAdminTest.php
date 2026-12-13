@@ -46,7 +46,7 @@ afterEach(function () {
 
 it('asks for the password again before changing staff, then creates a user who must change it', function () {
     $post = fn () => $this->actingAs($this->owner)->withSession($this->session)
-        ->post(($this->url)('admin/users'), ['name' => 'Rina', 'email' => 'Rina@ua-a.test', 'role' => 'support', 'password' => 'temporary-pass-123']);
+        ->post(($this->url)('admin/users'), ['name' => 'Rina', 'phone' => '01811111111', 'email' => 'Rina@ua-a.test', 'role' => 'support', 'password' => 'temporary-pass-123']);
 
     $post()->assertSessionHasErrors('step_up');
     expect(uaIn($this->t, fn () => DB::connection('tenant')->table('users')->where('email', 'rina@ua-a.test')->exists()))->toBeFalse();
@@ -78,7 +78,7 @@ it('forbids staff without users.manage', function () {
 
 it('disables and re-enables a user, but never the last owner or oneself', function () {
     uaIn($this->t, fn () => app(StepUp::class)->grant($this->owner->id));
-    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/users'), ['name' => 'Rina', 'email' => 'rina@ua-a.test', 'role' => 'manager', 'password' => 'temporary-pass-123']);
+    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/users'), ['name' => 'Rina', 'phone' => '01811111111', 'email' => 'rina@ua-a.test', 'role' => 'manager', 'password' => 'temporary-pass-123']);
     $rina = uaIn($this->t, fn () => TenantUser::query()->where('email', 'rina@ua-a.test')->firstOrFail());
 
     $this->actingAs($this->owner)->withSession($this->session)->patch(($this->url)("admin/users/{$rina->id}/status"), ['active' => false])->assertSessionHasNoErrors();
@@ -93,7 +93,7 @@ it('disables and re-enables a user, but never the last owner or oneself', functi
 
 it('resets a password and forces a change; a manager cannot touch the owner', function () {
     uaIn($this->t, fn () => app(StepUp::class)->grant($this->owner->id));
-    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/users'), ['name' => 'Mgr', 'email' => 'mgr@ua-a.test', 'role' => 'manager', 'password' => 'temporary-pass-123']);
+    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/users'), ['name' => 'Mgr', 'phone' => '01822222222', 'email' => 'mgr@ua-a.test', 'role' => 'manager', 'password' => 'temporary-pass-123']);
     $mgr = uaIn($this->t, fn () => TenantUser::query()->where('email', 'mgr@ua-a.test')->firstOrFail());
 
     $this->actingAs($this->owner)->withSession($this->session)->put(($this->url)("admin/users/{$mgr->id}/password"), ['password' => 'another-temp-pass-9'])->assertSessionHasNoErrors();
@@ -108,7 +108,7 @@ it('resets a password and forces a change; a manager cannot touch the owner', fu
 it('gives a scoped role, shows it, and takes it away again', function () {
     uaIn($this->t, fn () => app(StepUp::class)->grant($this->owner->id));
     $branch = uaIn($this->t, fn () => DB::connection('tenant')->table('branches')->insertGetId(['code' => 'DHK', 'name' => 'Dhaka', 'is_active' => true]));
-    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/users'), ['name' => 'Rina', 'email' => 'rina@ua-a.test', 'role' => 'support', 'password' => 'temporary-pass-123']);
+    $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)('admin/users'), ['name' => 'Rina', 'phone' => '01811111111', 'email' => 'rina@ua-a.test', 'role' => 'support', 'password' => 'temporary-pass-123']);
     $rina = uaIn($this->t, fn () => TenantUser::query()->where('email', 'rina@ua-a.test')->firstOrFail());
 
     $this->actingAs($this->owner)->withSession($this->session)->post(($this->url)("admin/users/{$rina->id}/roles"), ['role' => 'collector', 'scope_type' => 'branch', 'scope_id' => $branch])

@@ -17,10 +17,10 @@ class StaffController extends Controller
     {
         $authorizer->ensure((int) $request->user()?->getAuthIdentifier(), 'users.manage', readOnly: true, via: 'api');
 
-        $page = Cursor::page(DB::connection('tenant')->table('users')->select(['id', 'name', 'email', 'status']), $request);
+        $page = Cursor::page(DB::connection('tenant')->table('users')->select(['id', 'name', 'email', 'phone', 'status']), $request);
 
         return response()->json(['data' => array_map(fn (object $u): array => [
-            'name' => $u->name, 'email' => $u->email, 'status' => $u->status,
+            'name' => $u->name, 'email' => $u->email, 'phone' => $u->phone, 'status' => $u->status,
         ], $page['data']), 'meta' => $page['meta']]);
     }
 }

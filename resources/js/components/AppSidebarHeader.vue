@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
+import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useI18n } from '@/lib/i18n';
 import type { BreadcrumbItemType } from '@/types';
 import { router } from '@inertiajs/vue3';
+import { Search } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 defineProps<{
@@ -21,9 +23,9 @@ const go = () => {
 
 <template>
     <header
-        class="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 px-6 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 md:px-4"
+        class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-card/80 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/70 md:rounded-t-xl md:px-5"
     >
-        <div class="flex items-center gap-2">
+        <div class="flex min-w-0 items-center gap-2">
             <SidebarTrigger class="-ml-1" />
             <template v-if="breadcrumbs && breadcrumbs.length > 0">
                 <Breadcrumb>
@@ -45,9 +47,17 @@ const go = () => {
                 </Breadcrumb>
             </template>
         </div>
-        <form class="ml-auto" @submit.prevent="go">
-            <input v-model="term" type="search" :placeholder="t('Search customers…')" class="h-8 w-44 rounded-md border bg-background px-2 text-sm md:w-64" />
+        <form class="relative ml-auto" role="search" @submit.prevent="go">
+            <Search class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+                v-model="term"
+                type="search"
+                :placeholder="t('Search customers…')"
+                :aria-label="t('Search customers…')"
+                class="h-9 w-40 rounded-lg border bg-muted/60 pl-8 pr-3 text-sm outline-none transition focus:w-56 focus:border-ring focus:bg-background focus:ring-2 focus:ring-ring/20 md:w-64 md:focus:w-80"
+            />
         </form>
+        <ThemeToggle />
         <LanguageSwitch />
     </header>
 </template>

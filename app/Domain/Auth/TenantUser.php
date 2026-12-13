@@ -13,7 +13,8 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string $name
- * @property string $email
+ * @property ?string $email
+ * @property ?string $phone
  * @property string $password
  * @property string $status
  * @property bool $must_change_password
@@ -26,7 +27,7 @@ final class TenantUser extends Authenticatable
     protected $table = 'users';
 
     /** @var list<string> */
-    protected $fillable = ['name', 'email'];
+    protected $fillable = ['name', 'email', 'phone'];
 
     /** @var list<string> */
     protected $hidden = ['password', 'remember_token'];

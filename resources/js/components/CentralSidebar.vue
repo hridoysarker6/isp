@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import NavMain from '@/components/NavMain.vue';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, SidebarTrigger } from '@/components/ui/sidebar';
 import type { NavGroup, SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { Building2, ChevronsUpDown, CreditCard, Gauge, Inbox, KeyRound, LayoutGrid, LogOut, Package, Receipt, ScrollText, ShieldCheck, Users } from 'lucide-vue-next';
@@ -42,22 +42,23 @@ const groups: NavGroup[] = [
     <Sidebar collapsible="icon" variant="inset">
         <SidebarHeader>
             <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
+                <SidebarMenuItem class="flex items-center gap-1">
+                    <SidebarMenuButton size="lg" as-child class="flex-1">
                         <Link href="/dashboard">
-                            <div class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"><ShieldCheck class="size-5" /></div>
+                            <div class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"><ShieldCheck class="size-5" /></div>
                             <div class="ml-1 grid flex-1 text-left text-sm leading-tight">
                                 <span class="truncate font-semibold">{{ page.props.name }}</span>
                                 <span class="truncate text-xs text-muted-foreground">Platform admin</span>
                             </div>
                         </Link>
                     </SidebarMenuButton>
+                    <SidebarTrigger class="shrink-0 text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent>
-            <NavMain :groups="groups" />
+        <SidebarContent class="scrollbar-thin">
+            <NavMain :groups="groups" storage-key="nav-folded:platform" />
         </SidebarContent>
 
         <SidebarFooter>
@@ -66,6 +67,7 @@ const groups: NavGroup[] = [
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <SidebarMenuButton size="lg" class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+                                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">{{ (page.props.auth.user?.name ?? '?').charAt(0) }}</span>
                                 <div class="grid flex-1 text-left text-sm leading-tight">
                                     <span class="truncate font-medium">{{ page.props.auth.user?.name }}</span>
                                     <span class="truncate text-xs text-muted-foreground">{{ page.props.auth.user?.email }}</span>
@@ -83,6 +85,7 @@ const groups: NavGroup[] = [
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarFooter>
+        <SidebarRail />
     </Sidebar>
     <slot />
 </template>

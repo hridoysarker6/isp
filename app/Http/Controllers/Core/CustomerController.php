@@ -8,7 +8,11 @@ use App\Domain\Core\CustomerExtras;
 use App\Domain\Core\Customers;
 use App\Domain\Core\OrgStructure;
 use App\Domain\Core\Packages;
+use App\Domain\Payments\MoneyAccounts;
+use App\Domain\Payments\TellerSessions;
 use App\Domain\Permissions\AccessDenied;
+use App\Domain\Permissions\PermissionResolver;
+use App\Domain\Service\Tickets;
 use App\Http\Controllers\Concerns\RespondsWithContact;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +36,7 @@ class CustomerController extends Controller
     public function index(Request $request): Response
     {
         $actor = $this->actor($request);
+        $can = fn (string $p): bool => app(PermissionResolver::class)->check($actor, $p, readOnly: true)->allowed();
         $result = $this->customers->search(
             $actor,
             $request->string('q')->toString() ?: null,
@@ -50,6 +55,11 @@ class CustomerController extends Controller
             'summary' => $this->customers->summary($actor),
             'tree' => $this->org->tree($actor),
             'packages' => collect($this->packages->list($actor))->where('is_active', true)->values()->all(),
+            // what the row actions need; each part only for someone who may use it (the server checks again on submit)
+            'accounts' => $can('payments.receive.cash') || $can('payments.receive.digital_manual') ? app(MoneyAccounts::class)->list() : [],
+            // cash at the counter needs the person's own open counter session
+            'tellerOpen' => $can('payments.receive.cash') && app(TellerSessions::class)->openFor($actor) !== null,
+            'ticket' => $can('tickets.create') ? ['categories' => Tickets::CATEGORIES, 'priorities' => Tickets::PRIORITIES, 'reasons' => app(Tickets::class)->reasons()] : null,
         ]);
     }
 

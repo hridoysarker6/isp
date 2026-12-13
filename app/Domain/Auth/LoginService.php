@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Auth;
 
+use App\Domain\Core\PhoneNumber;
 use App\Domain\Permissions\AuditLogger;
 use App\Domain\Settings\SettingsResolver;
 use App\Domain\Tenancy\TenantContext;
@@ -11,8 +12,8 @@ use Illuminate\Support\Facades\Hash;
 use Psr\Clock\ClockInterface;
 
 /**
- * Checks email + password for the current tenant. Lockout is per email (also for unknown
- * emails, so locking reveals nothing) and per IP. Two-factor comes later and plugs in here.
+ * Checks mobile number (or email) + password for the current tenant. Lockout is per identifier (also for unknown
+ * ones, so locking reveals nothing) and per IP. Two-factor comes later and plugs in here.
  */
 final class LoginService
 {
@@ -28,9 +29,11 @@ final class LoginService
         private readonly ClockInterface $clock,
     ) {}
 
-    public function attempt(string $email, string $password, string $ip): TenantUser
+    public function attempt(string $identifier, string $password, string $ip): TenantUser
     {
-        $email = mb_strtolower(trim($email));
+        // anything with an @ is an email; otherwise it is a mobile number, however it was typed
+        $column = str_contains($identifier, '@') ? 'email' : 'phone';
+        $email = $column === 'email' ? mb_strtolower(trim($identifier)) : (PhoneNumber::normalize($identifier) ?? trim($identifier));
         $uuid = $this->context->current()->uuid;
         $emailKey = "login:{$uuid}:".hash('sha256', $email);
         $ipKey = "login-ip:{$uuid}:{$ip}";
@@ -43,8 +46,8 @@ final class LoginService
             throw LoginFailed::locked($wait);
         }
 
-        $user = TenantUser::query()->where('email', $email)->first();
-        // Always run one hash check, so response time does not tell whether the email exists.
+        $user = TenantUser::query()->where($column, $email)->first();
+        // Always run one hash check, so response time does not tell whether the account exists.
         $matches = Hash::check($password, $user->password ?? self::dummyHash());
 
         if ($user === null || ! $matches || ! $user->isActive()) {

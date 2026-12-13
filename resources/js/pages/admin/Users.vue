@@ -14,7 +14,8 @@ import { computed, ref } from 'vue';
 interface Row {
     id: number;
     name: string;
-    email: string;
+    email: string | null;
+    phone: string | null;
     status: string;
     last_login_at: string | null;
     roles: { code: string; name: string; scopes: string[] }[];
@@ -27,7 +28,7 @@ const page = usePage();
 const errors = computed(() => page.props.errors as Record<string, string>);
 const breadcrumbs: BreadcrumbItem[] = [{ title: t('Staff'), href: '/admin/users' }];
 
-const form = useForm({ name: '', email: '', role: 'support', password: '' });
+const form = useForm({ name: '', phone: '', email: '', role: 'support', password: '' });
 const create = () => form.post(route('admin.users.store'), { preserveScroll: true, onSuccess: () => form.reset() });
 
 const confirm = useForm({ current_password: '' });
@@ -41,6 +42,15 @@ const doGrant = (id: number) =>
     grant.post(route('admin.users.roles.assign', { user: id }), { preserveScroll: true, onSuccess: () => grant.reset('scope_id') });
 const revoke = (id: number, role: string) => router.delete(route('admin.users.roles.revoke', { user: id, role }), { preserveScroll: true });
 const sel = 'h-9 rounded-md border bg-background px-2 text-sm';
+
+const phoneFor = ref<number | null>(null);
+const phoneForm = useForm({ phone: '' });
+const openPhone = (u: Row) => {
+    phoneFor.value = phoneFor.value === u.id ? null : u.id;
+    phoneForm.phone = u.phone ?? '';
+    phoneForm.clearErrors();
+};
+const savePhone = (id: number) => phoneForm.put(route('admin.users.phone', { user: id }), { preserveScroll: true, onSuccess: () => (phoneFor.value = null) });
 
 const resetFor = ref<number | null>(null);
 const reset = useForm({ password: '' });
@@ -75,12 +85,15 @@ const doReset = (id: number) =>
             <Card>
                 <CardHeader><CardTitle class="text-base">{{ t('Add staff') }}</CardTitle></CardHeader>
                 <CardContent>
-                    <form class="grid gap-4 md:grid-cols-5" @submit.prevent="create">
+                    <form class="grid gap-4 md:grid-cols-3 lg:grid-cols-6" @submit.prevent="create">
                         <div class="grid gap-1">
                             <Label for="name">{{ t('Name') }}</Label><Input id="name" v-model="form.name" /><InputError :message="form.errors.name" />
                         </div>
                         <div class="grid gap-1">
-                            <Label for="email">{{ t('Email') }}</Label><Input id="email" v-model="form.email" type="email" /><InputError :message="form.errors.email" />
+                            <Label for="phone">{{ t('Mobile number') }}</Label><Input id="phone" v-model="form.phone" type="tel" placeholder="01712345678" required /><InputError :message="form.errors.phone" />
+                        </div>
+                        <div class="grid gap-1">
+                            <Label for="email">{{ t('Email address (optional)') }}</Label><Input id="email" v-model="form.email" type="email" /><InputError :message="form.errors.email" />
                         </div>
                         <div class="grid gap-1">
                             <Label for="role">{{ t('Role') }}</Label>
@@ -104,7 +117,7 @@ const doReset = (id: number) =>
                     <div v-for="u in users" :key="u.id" class="rounded-md border p-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <div class="font-medium">{{ u.name }} <span class="text-sm font-normal text-muted-foreground">{{ u.email }}</span></div>
+                                <div class="font-medium">{{ u.name }} <span class="text-sm font-normal text-muted-foreground">{{ u.phone || t('No mobile number') }}<template v-if="u.email"> · {{ u.email }}</template></span></div>
                                 <div class="mt-1 flex flex-wrap gap-1">
                                     <Badge v-for="r in u.roles" :key="r.code" variant="secondary">
                                         {{ t(r.name) }}<span v-if="r.scopes.some((s) => s !== 'all')" class="ml-1 opacity-70">({{ r.scopes.join(', ') }})</span>
@@ -114,6 +127,7 @@ const doReset = (id: number) =>
                             </div>
                             <div class="flex gap-2">
                                 <Button size="sm" variant="outline" @click="rolesFor = rolesFor === u.id ? null : u.id">{{ t('Roles') }}</Button>
+                                <Button size="sm" variant="outline" @click="openPhone(u)">{{ t('Set mobile number') }}</Button>
                                 <Button size="sm" variant="outline" @click="resetFor = resetFor === u.id ? null : u.id">{{ t('Reset password') }}</Button>
                                 <Button size="sm" variant="outline" @click="toggle(u)">{{ u.status === 'active' ? t('Disable') : t('Enable') }}</Button>
                             </div>
@@ -137,6 +151,11 @@ const doReset = (id: number) =>
                             </form>
                             <InputError :message="grant.errors.role || grant.errors.scope_id" />
                         </div>
+                        <form v-if="phoneFor === u.id" class="mt-3 flex max-w-md gap-2" @submit.prevent="savePhone(u.id)">
+                            <Input v-model="phoneForm.phone" type="tel" placeholder="01712345678" />
+                            <Button size="sm" :disabled="phoneForm.processing">{{ t('Save') }}</Button>
+                        </form>
+                        <InputError v-if="phoneFor === u.id" :message="phoneForm.errors.phone" />
                         <form v-if="resetFor === u.id" class="mt-3 flex max-w-md gap-2" @submit.prevent="doReset(u.id)">
                             <Input v-model="reset.password" placeholder="New temporary password" />
                             <Button size="sm" :disabled="reset.processing">{{ t('Save') }}</Button>

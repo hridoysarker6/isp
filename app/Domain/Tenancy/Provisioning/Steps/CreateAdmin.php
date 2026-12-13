@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Tenancy\Provisioning\Steps;
 
+use App\Domain\Core\PhoneNumber;
 use App\Domain\Tenancy\Models\Tenant;
 use App\Domain\Tenancy\Provisioning\ProvisioningInput;
 use App\Domain\Tenancy\Provisioning\ProvisioningStep;
@@ -27,6 +28,7 @@ final class CreateAdmin implements ProvisioningStep
             $db->table('users')->insertOrIgnore([
                 'name' => $input->adminName,
                 'email' => $input->adminEmail,
+                'phone' => $input->adminPhone === null ? null : PhoneNumber::normalize($input->adminPhone),
                 'password' => $input->adminPasswordHash,
                 'created_at' => $now,
                 'updated_at' => $now,

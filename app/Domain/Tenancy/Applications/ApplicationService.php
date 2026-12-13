@@ -92,7 +92,7 @@ final class ApplicationService
         // Marked approved first: provisioning may run at once (a sync queue) and its last step looks the application up by slug.
         $app->forceFill(['status' => 'approved', 'reviewed_by' => $platformUserId, 'reviewed_at' => now()->utc()])->save();
         try {
-            $tenant = $this->registrar->register($app->isp_name, $app->slug, new ProvisioningInput($app->owner_name, $app->owner_email, $app->password_hash));
+            $tenant = $this->registrar->register($app->isp_name, $app->slug, new ProvisioningInput($app->owner_name, $app->owner_email, $app->password_hash, $app->owner_phone));
         } catch (\Throwable $e) {
             $app->forceFill(['status' => 'pending_review', 'reviewed_by' => null, 'reviewed_at' => null])->save();
 
@@ -122,7 +122,7 @@ final class ApplicationService
             throw new InvalidArgumentException('not_retryable');
         }
         $app->forceFill(['status' => 'approved'])->save();
-        ProvisionTenantJob::dispatch((int) $app->tenant_id, new ProvisioningInput($app->owner_name, $app->owner_email, $app->password_hash));
+        ProvisionTenantJob::dispatch((int) $app->tenant_id, new ProvisioningInput($app->owner_name, $app->owner_email, $app->password_hash, $app->owner_phone));
         $this->audit->record($platformUserId, 'tenant_application.retry', 'allowed', (int) $app->tenant_id, ['application' => $app->id], $ip);
     }
 

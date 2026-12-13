@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Auth\UserAdministration;
 use App\Domain\Permissions\RoleAdministration;
 use App\Http\Controllers\Controller;
+use App\Rules\BangladeshMobile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,11 +50,20 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email:rfc', 'max:190'],
+            'phone' => ['required', 'string', 'max:20', new BangladeshMobile],
+            'email' => ['nullable', 'email:rfc', 'max:190'],
             'role' => ['required', 'string', 'max:40'],
             'password' => ['required', Password::defaults()],
         ]);
-        $this->users->create((int) $request->user()?->getAuthIdentifier(), $data['name'], $data['email'], $data['role'], $data['password']);
+        $this->users->create((int) $request->user()?->getAuthIdentifier(), $data['name'], $data['email'] ?? null, $data['role'], $data['password'], $data['phone']);
+
+        return back();
+    }
+
+    public function phone(Request $request, int $user): RedirectResponse
+    {
+        $data = $request->validate(['phone' => ['required', 'string', 'max:20', new BangladeshMobile]]);
+        $this->users->setPhone((int) $request->user()?->getAuthIdentifier(), $user, $data['phone']);
 
         return back();
     }

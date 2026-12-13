@@ -10,9 +10,9 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-interface Row { user_id: number; name: string; email: string; status: string; cash_limit_minor: number; cash_minor: number; customers: number }
+interface Row { user_id: number; name: string; contact: string; status: string; cash_limit_minor: number; cash_minor: number; customers: number }
 interface Settlement { id: number; user_name: string; expected_minor: number; submitted_minor: number; difference_minor: number; note: string | null; submitted_at: string }
-const props = defineProps<{ collectors: Row[]; settlements: Settlement[]; candidates: { id: number; name: string; email: string }[]; accounts: { id: number; code: string; name: string }[] }>();
+const props = defineProps<{ collectors: Row[]; settlements: Settlement[]; candidates: { id: number; name: string; contact: string }[]; accounts: { id: number; code: string; name: string }[] }>();
 
 const { t, n } = useI18n();
 const page = usePage();
@@ -63,7 +63,7 @@ const dispute = (id: number) => {
                         <thead class="text-left text-muted-foreground"><tr class="border-b"><th class="py-1">{{ t('Name') }}</th><th class="text-right">{{ t('Cash held') }}</th><th class="text-right">{{ t('Limit') }}</th><th class="text-right">{{ t('Customers') }}</th><th></th></tr></thead>
                         <tbody>
                             <tr v-for="c in collectors" :key="c.user_id" class="border-b last:border-0">
-                                <td class="py-2">{{ c.name }} <Badge v-if="c.status !== 'active'" variant="destructive">{{ t(c.status) }}</Badge><br /><span class="text-xs text-muted-foreground">{{ c.email }}</span></td>
+                                <td class="py-2">{{ c.name }} <Badge v-if="c.status !== 'active'" variant="destructive">{{ t(c.status) }}</Badge><br /><span class="text-xs text-muted-foreground">{{ c.contact }}</span></td>
                                 <td class="text-right font-mono">{{ money(c.cash_minor) }}</td>
                                 <td class="text-right font-mono">{{ c.cash_limit_minor ? money(c.cash_limit_minor) : '—' }}</td>
                                 <td class="text-right">{{ n(c.customers) }}</td>
@@ -79,7 +79,7 @@ const dispute = (id: number) => {
                 <CardContent>
                     <p class="mb-2 text-sm text-muted-foreground">{{ t('Staff with the Collector role who are not yet set up. The cash limit is how much they may hold before they must hand it over (empty = no limit).') }}</p>
                     <form class="flex flex-wrap gap-2" @submit.prevent="enrol">
-                        <select v-model="form.user_id" class="rounded-md border bg-background px-2 text-sm"><option v-for="c in candidates" :key="c.id" :value="c.id">{{ c.name }} · {{ c.email }}</option></select>
+                        <select v-model="form.user_id" class="rounded-md border bg-background px-2 text-sm"><option v-for="c in candidates" :key="c.id" :value="c.id">{{ c.name }} · {{ c.contact }}</option></select>
                         <Input v-model="form.cash_limit_taka" inputmode="decimal" :placeholder="t('Cash limit (৳)')" class="w-40" />
                         <Button size="sm" :disabled="form.processing">{{ t('Add') }}</Button>
                     </form>
